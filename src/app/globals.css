@@ -242,28 +242,16 @@
   }
 }
 
-/* Page changes: a plain crossfade, so anything that did not change stays still.
-   The group snaps to its new size so nothing stretches. */
-::view-transition {
-  pointer-events: none;
+/* Page changes: only the incoming page fades in. Cross-fading two snapshots
+   showed both pages at once and jumped the old one to its top. Opacity only,
+   so fixed and sticky children stay where they are. */
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
 }
-::view-transition-group(.page) {
-  animation: none;
-}
-::view-transition-old(.page),
-::view-transition-new(.page) {
-  animation-duration: 200ms;
-  animation-timing-function: ease-out;
-}
-::view-transition-group(site-header) {
-  animation: none;
-  z-index: 100;
-}
-::view-transition-old(site-header) {
-  display: none;
-}
-::view-transition-new(site-header) {
-  animation: none;
+.page-in {
+  animation: page-in 180ms ease-out backwards;
 }
 
 /* In-page swaps that are not navigations: booking steps, tabs, dropdowns. */
@@ -273,10 +261,14 @@ details[open] > :not(summary) {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .page-in,
   .enter,
-  details[open] > :not(summary),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
+  details[open] > :not(summary) {
     animation: none !important;
   }
+}
+
+/* Single-screen pages: the footer would only add a stray scroll. */
+body:has([data-full-screen]) > footer {
+  display: none;
 }

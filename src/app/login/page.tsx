@@ -11,7 +11,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const t = await getT();
 
   return (
-    <main className="flex min-h-dvh flex-1">
+    <main data-full-screen className="flex min-h-dvh flex-1">
       <div className="relative hidden w-[45%] overflow-hidden lg:block">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/hero-skyline.jpg" alt="" className="absolute inset-0 size-full object-cover object-[72%_50%]" />
@@ -27,7 +27,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           <Logo />
           <LanguageSwitcher />
         </div>
-        <div className="m-auto w-full max-w-sm py-10">
+        <div className="mx-auto w-full max-w-sm py-8 sm:my-auto sm:py-10">
           <BackLink />
           <h1 className="mb-6 font-serif text-3xl font-semibold">{t("Sign in")}</h1>
           <LoginForm next={safeNextPath(next) ?? undefined} smsReady={smsAvailable()} />

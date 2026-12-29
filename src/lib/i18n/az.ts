@@ -204,6 +204,7 @@ export const az: Dictionary = {
     "Make time for what matters.": "Vacib olanlara vaxt ayırın.",
     "Book trusted places in Baku in just a few clicks.": "Bakının etibarlı məkanlarına bir neçə kliklə yazılın.",
     "Sign in": "Daxil ol",
+    "Continue browsing": "Baxmağa davam et",
     "The same sign-in works for customers, staff and business owners.": "Müştərilər, əməkdaşlar və biznes sahibləri üçün eyni giriş.",
     "Short description (optional)": "Qısa təsvir (istəyə bağlı)",
     "What makes your place worth booking?": "Niyə məhz sizə yazılmalıdırlar?",

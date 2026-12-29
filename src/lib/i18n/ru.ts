@@ -204,6 +204,7 @@ export const ru: Dictionary = {
     "Make time for what matters.": "Найдите время для важного.",
     "Book trusted places in Baku in just a few clicks.": "Записывайтесь в проверенные места Баку в пару кликов.",
     "Sign in": "Вход",
+    "Continue browsing": "Продолжить просмотр",
     "The same sign-in works for customers, staff and business owners.": "Один вход для клиентов, сотрудников и владельцев.",
     "Short description (optional)": "Краткое описание (необязательно)",
     "What makes your place worth booking?": "Почему стоит записаться именно к вам?",

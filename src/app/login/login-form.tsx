@@ -31,6 +31,8 @@ export function LoginForm({
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  // Animate fields only after the user switches them, not on first paint.
+  const [swapped, setSwapped] = useState(false);
 
   const isDevBypass =
     process.env.NODE_ENV !== "production" && method === "phone" && /^\d{4}$/.test(identifier.trim());
@@ -69,7 +71,7 @@ export function LoginForm({
     >
       {step === "identifier" ? (
         <>
-          <div className="enter flex flex-col gap-2">
+          <div className={`flex flex-col gap-2 ${swapped ? "enter" : ""}`}>
             <Label htmlFor="identifier">{method === "phone" ? t("Phone number") : t("Email address")}</Label>
             <div className="relative">
               {method === "phone" ? (
@@ -135,6 +137,7 @@ export function LoginForm({
         className="min-h-11 text-sm text-muted-foreground underline underline-offset-4"
         onClick={() => {
           setError(null);
+          setSwapped(true);
           setCode("");
           if (step === "code") return setStep("identifier");
           setMethod(method === "phone" ? "email" : "phone");

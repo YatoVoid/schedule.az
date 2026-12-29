@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Suspense, ViewTransition } from "react";
+import { Suspense } from "react";
 import { Inter } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
@@ -46,8 +46,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="flex min-h-full flex-col bg-background text-foreground">
         <I18nProvider locale={locale} dictionary={getDictionary(locale)}>
-          {/* Crossfades every navigation and server update, language switch included. */}
-          <ViewTransition default="page">{children}</ViewTransition>
+          {children}
           <SiteFooter />
           <Suspense fallback={null}>
             <MobileTabBar />
