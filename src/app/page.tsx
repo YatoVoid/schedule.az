@@ -3,8 +3,6 @@ import {
   ArrowRightIcon,
   CalendarDaysIcon,
   CalendarIcon,
-  ChevronDownIcon,
-  Ellipsis,
   MapPinIcon,
   SearchIcon,
   StoreIcon,
@@ -20,11 +18,16 @@ import { SiteHeader } from "@/components/site-header";
 import { StoreCard, type StoreCardData } from "@/components/store-card";
 import { MapDialog } from "@/components/map-dialog";
 import { NearMeButton } from "@/components/near-me-button";
+import { ChipScroller } from "@/components/chip-scroller";
+import { HomeLink } from "@/components/home-link";
+import { MoreMenu } from "@/components/more-menu";
+import { ScrollAfterFilter } from "@/components/scroll-after-filter";
+import { SearchForm } from "@/components/search-form";
 import { Button } from "@/components/ui/button";
 
 const FEATURED = 8;
 const CHIP =
-  "flex h-11 shrink-0 items-center gap-2 rounded-full border bg-card px-4 text-sm font-medium shadow-sm transition-colors hover:border-primary/40 max-sm:h-[4.5rem] max-sm:w-full max-sm:min-w-0 max-sm:flex-col max-sm:justify-center max-sm:gap-1.5 max-sm:rounded-2xl max-sm:px-1 max-sm:text-center max-sm:text-[11px] max-sm:leading-tight max-sm:[&>svg]:size-5";
+  "flex h-11 shrink-0 items-center gap-2 rounded-full border bg-card px-4 text-sm font-medium shadow-sm transition-colors hover:border-primary/40 max-sm:h-[4.25rem] max-sm:w-[4.25rem] max-[359px]:w-16 max-sm:flex-col max-sm:justify-center max-sm:gap-1.5 max-sm:rounded-2xl max-sm:px-0.5 max-sm:text-center max-sm:text-[10.5px] max-[359px]:text-[10px] max-sm:leading-tight max-sm:[&>svg]:size-5";
 const CHIP_ON = "border-primary! bg-primary! text-primary-foreground";
 
 export default async function Home({ searchParams }: PageProps<"/">) {
@@ -171,15 +174,14 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               {t("Book trusted places in Baku in just a few clicks.")}
             </p>
 
-            <form
-              action="/#results"
+            <SearchForm
               className="text-foreground mt-7 grid max-w-4xl grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-border shadow-lg shadow-primary/5 md:grid-cols-[1.6fr_0.8fr_1fr_auto]"
             >
               <label className="col-span-2 flex h-14 items-center gap-3 bg-card px-4 md:col-span-1">
                 <SearchIcon aria-hidden className="size-5 shrink-0" />
                 <span className="sr-only">{t("What are you looking for?")}</span>
                 <input
-                  key={str("focus")}
+                  key={`${q}:${str("focus")}`}
                   autoFocus={str("focus") === "search"}
                   type="search"
                   name="q"
@@ -196,6 +198,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 <CalendarIcon aria-hidden className="size-5 shrink-0" />
                 <span className="sr-only">{t("When?")}</span>
                 <input
+                  key={date}
                   type="date"
                   name="date"
                   defaultValue={date}
@@ -211,50 +214,35 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                   <ArrowRightIcon aria-hidden className="size-4" />
                 </Button>
               </div>
-            </form>
+            </SearchForm>
 
-            <nav aria-label={t("Categories")} className="relative mt-5 grid text-foreground grid-cols-4 gap-2 sm:flex sm:flex-wrap sm:gap-2.5">
-              {CATEGORY_GROUPS.map((g) => {
-                const Icon = g.icon;
-                const on = g.key === group?.key;
-                return (
-                  <Link
-                    key={g.key}
-                    href={on ? "/#results" : `/?group=${g.key}#results`}
-                    aria-current={on ? "true" : undefined}
-                    className={`${CHIP} ${on ? CHIP_ON : ""}`}
-                  >
-                    <Icon aria-hidden className="size-4" />
-                    {t(g.label)}
-                  </Link>
-                );
-              })}
-              <details className="group sm:relative">
-                <summary className={`${CHIP} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
-                  <Ellipsis aria-hidden className="size-4" />
-                  {t("More")}
-                  <ChevronDownIcon aria-hidden className="size-3.5! transition-transform group-open:rotate-180 max-sm:hidden" />
-                </summary>
-                <div className="absolute right-0 z-20 mt-2 max-h-72 w-60 sm:right-auto sm:left-0 overflow-y-auto rounded-2xl border bg-popover p-1.5 shadow-xl">
-                  <Link href="/?sort=rating#results" className="block rounded-lg px-3 py-2.5 text-sm hover:bg-muted">
-                    {t("Best reviews")}
-                  </Link>
-                  {categories.map((c) => (
-                    <Link
-                      key={c}
-                      href={`/?category=${encodeURIComponent(c)}#results`}
-                      className="block rounded-lg px-3 py-2.5 text-sm hover:bg-muted"
+            <nav aria-label={t("Categories")} className="mt-4 flex items-center gap-2 text-foreground sm:gap-2.5">
+              <ChipScroller>
+                {CATEGORY_GROUPS.map((g) => {
+                  const Icon = g.icon;
+                  const on = g.key === group?.key;
+                  return (
+                    <HomeLink
+                      key={g.key}
+                      href={on ? "/" : `/?group=${g.key}`}
+                      aria-current={on ? "true" : undefined}
+                      className={`${CHIP} ${on ? CHIP_ON : ""}`}
                     >
-                      {t(c)}
-                    </Link>
-                  ))}
-                </div>
-              </details>
-              <NearMeButton className={CHIP} />
+                      <Icon aria-hidden className="size-4" />
+                      {t(g.label)}
+                    </HomeLink>
+                  );
+                })}
+              </ChipScroller>
+              <div className="flex shrink-0 gap-2 border-l border-white/30 pl-2 sm:gap-2.5 sm:pl-2.5">
+                <MoreMenu categories={categories} className={CHIP} />
+                <NearMeButton className={CHIP} />
+              </div>
             </nav>
           </div>
         </section>
 
+        <ScrollAfterFilter />
         <section id="results" className="mx-auto w-full max-w-7xl scroll-mt-20 px-4 py-8 sm:px-6">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
             <div>
@@ -264,13 +252,13 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               {filtering && <p className="text-sm text-muted-foreground">{t.n(cards.length, "place")}</p>}
             </div>
             {(filtering || cards.length > FEATURED) && (
-              <Link
-                href={showAll ? "/#results" : "/?view=all#results"}
+              <HomeLink
+                href={showAll ? "/" : "/?view=all"}
                 className="flex min-h-11 shrink-0 items-center gap-1.5 text-sm font-medium text-primary"
               >
                 {filtering ? t("Clear filters") : showAll ? t("Show fewer") : t("View all")}
                 <ArrowRightIcon aria-hidden className="size-4" />
-              </Link>
+              </HomeLink>
             )}
           </div>
 
@@ -281,7 +269,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 {filtering ? t("No businesses match that search.") : t("The first businesses are joining now.")}
               </p>
               <Button
-                render={<Link href={filtering ? "/#results" : "/login?next=/onboarding"} />}
+                render={filtering ? <HomeLink href="/" /> : <Link href="/login?next=/onboarding" />}
                 nativeButton={false}
                 variant="outline"
                 size="lg"

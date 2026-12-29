@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { HouseIcon, CalendarIcon, HeartIcon, UserIcon } from "lucide-react";
 import { useT } from "@/lib/i18n/client";
+import { HomeLink } from "@/components/home-link";
 
 // Consumer-facing only: dashboards, onboarding and auth screens have their
 // own navigation or are a single-purpose screen.
@@ -39,18 +40,20 @@ export function MobileTabBar() {
           {TABS.map((tab) => {
             const Icon = tab.icon;
             const isActive = tab.key === active;
+            const Tag = tab.href === "/" ? HomeLink : Link;
             return (
-              <Link
+              <Tag
+                {...(tab.href === "/" && { goal: "top" as const })}
                 key={tab.key}
                 href={tab.href}
                 aria-current={isActive ? "page" : undefined}
-                className={`flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[11px] ${
+                className={`flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[11px] max-[359px]:text-[10px] ${
                   isActive ? "font-semibold text-primary" : "text-muted-foreground"
                 }`}
               >
                 <Icon aria-hidden className="size-5" />
                 <span className="max-w-full truncate px-1">{t(tab.label)}</span>
-              </Link>
+              </Tag>
             );
           })}
         </div>

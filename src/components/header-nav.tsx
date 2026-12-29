@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { HomeLink } from "@/components/home-link";
 
 export type HeaderLink = { href: string; label: string };
 
@@ -25,8 +26,9 @@ export function HeaderNav({ links, className }: { links: HeaderLink[]; className
     <nav aria-label="Main" className={cn("flex items-center gap-1", className)}>
       {links.map((link) => {
         const active = isActive(link, pathname, tab, group);
+        const Tag = link.href.startsWith("/?") ? HomeLink : Link;
         return (
-          <Link
+          <Tag
             key={link.href}
             href={link.href}
             aria-current={active ? "page" : undefined}
@@ -37,7 +39,7 @@ export function HeaderNav({ links, className }: { links: HeaderLink[]; className
           >
             {link.label}
             {active && <span aria-hidden className="absolute inset-x-3 -bottom-px h-0.5 rounded-full bg-primary" />}
-          </Link>
+          </Tag>
         );
       })}
     </nav>
