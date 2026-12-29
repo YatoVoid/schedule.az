@@ -233,3 +233,50 @@
 .schedule-map-popup a.schedule-map-popup-cta {
   color: var(--primary-foreground) !important;
 }
+
+/* Motion: short, soft, and only opacity plus a few pixels of travel. */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* Page changes: a plain crossfade, so anything that did not change stays still.
+   The group snaps to its new size so nothing stretches. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(.page) {
+  animation: none;
+}
+::view-transition-old(.page),
+::view-transition-new(.page) {
+  animation-duration: 200ms;
+  animation-timing-function: ease-out;
+}
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+/* In-page swaps that are not navigations: booking steps, tabs, dropdowns. */
+.enter,
+details[open] > :not(summary) {
+  animation: rise-in 240ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enter,
+  details[open] > :not(summary),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

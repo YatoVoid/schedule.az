@@ -156,7 +156,7 @@ export function BookingFlow({
   if (step === "done" && booked) {
     const who = booked.staffName ?? professionalName;
     return (
-      <div ref={top} role="status" className="surface flex scroll-mt-20 flex-col items-center gap-3 p-6 text-center">
+      <div ref={top} role="status" className="enter surface flex scroll-mt-20 flex-col items-center gap-3 p-6 text-center">
         <span className="flex size-12 items-center justify-center rounded-full bg-sage text-primary">
           <CheckIcon aria-hidden className="size-6" />
         </span>
@@ -218,7 +218,7 @@ export function BookingFlow({
       </div>
 
       {step === "service" && (
-        <div className="flex flex-col gap-2">
+        <div className="enter flex flex-col gap-2">
           {services.map((s) => (
             <button
               type="button"
@@ -243,7 +243,7 @@ export function BookingFlow({
       )}
 
       {step === "professional" && (
-        <div className="flex flex-col gap-2">
+        <div className="enter flex flex-col gap-2">
           {[{ id: ANY, name: t("Any available professional") }, ...professionals].map((p) => (
             <button
               type="button"
@@ -267,7 +267,7 @@ export function BookingFlow({
       )}
 
       {step === "datetime" && (
-        <div className="flex flex-col gap-4">
+        <div className="enter flex flex-col gap-4">
           <Calendar
             mode="single"
             locale={DAY_PICKER_LOCALE[t.locale]}
@@ -298,7 +298,7 @@ export function BookingFlow({
           ) : slots.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t("No times available this day.")}</p>
           ) : (
-            <div className="grid grid-cols-4 gap-2">
+            <div key={slotsKey} className="enter grid grid-cols-4 gap-2">
               {slots.map((m) => (
                 <Button
                   key={m}
@@ -318,7 +318,7 @@ export function BookingFlow({
       )}
 
       {step === "contact" && service && startMinute !== null && (
-        <div className="flex flex-col gap-4">
+        <div className="enter flex flex-col gap-4">
           <dl className="flex flex-col divide-y rounded-xl bg-sage-soft px-3 text-sm">
             {[
               [t("Service"), service.name],

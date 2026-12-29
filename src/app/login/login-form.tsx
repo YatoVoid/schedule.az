@@ -69,7 +69,7 @@ export function LoginForm({
     >
       {step === "identifier" ? (
         <>
-          <div className="flex flex-col gap-2">
+          <div className="enter flex flex-col gap-2">
             <Label htmlFor="identifier">{method === "phone" ? t("Phone number") : t("Email address")}</Label>
             <div className="relative">
               {method === "phone" ? (
@@ -95,7 +95,7 @@ export function LoginForm({
           <TermsCheckbox id="terms" checked={acceptedTerms} onChange={setAcceptedTerms} />
         </>
       ) : (
-        <div className="flex flex-col gap-2">
+        <div className="enter flex flex-col gap-2">
           <Label htmlFor="code">{t("Enter the 6-digit code")}</Label>
           <div className="relative">
             <KeyRoundIcon aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />

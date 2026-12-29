@@ -164,7 +164,7 @@ export function BookingRow({ booking, canManage }: { booking: AccountBooking; ca
       )}
 
       {mode === "reschedule" && (
-        <div className="mt-4 flex flex-col gap-3">
+        <div className="enter mt-4 flex flex-col gap-3">
           <Calendar
             mode="single"
             locale={DAY_PICKER_LOCALE[t.locale]}
@@ -193,7 +193,7 @@ export function BookingRow({ booking, canManage }: { booking: AccountBooking; ca
           ) : slots.length === 0 ? (
             <p className="text-center text-sm text-muted-foreground">{t("No times available this day.")}</p>
           ) : (
-            <div className="grid grid-cols-4 gap-2">
+            <div className="enter grid grid-cols-4 gap-2">
               {slots.map((m) => (
                 <Button key={m} variant="outline" className="h-11 px-1" disabled={isPending} onClick={() => pickSlot(m)}>
                   {formatMinutes(m)}

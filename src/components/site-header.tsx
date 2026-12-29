@@ -37,8 +37,8 @@ export async function SiteHeader({
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/95 pt-[env(safe-area-inset-top)] backdrop-blur-sm">
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6">
+    <header style={{ viewTransitionName: "site-header" }} className="sticky top-0 z-40 border-b bg-background/95 pt-[env(safe-area-inset-top)] backdrop-blur-sm">
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-3 sm:gap-3 sm:px-6">
         <Logo />
 
         <Suspense fallback={null}>
@@ -73,7 +73,8 @@ export async function SiteHeader({
                 nativeButton={false}
                 variant="outline"
                 size="lg"
-                className="rounded-full px-4"
+                // Below 360px the Profile tab is the way in.
+                className={`rounded-full px-3 sm:px-4 ${scrollLinksOnMobile ? "" : "max-[359px]:hidden"}`}
               >
                 {t("Log in")}
               </Button>
