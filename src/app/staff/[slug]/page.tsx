@@ -4,6 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AvailabilityEditor } from "@/components/availability-editor";
 import { ExceptionManager, type ExceptionRow } from "@/components/exception-manager";
 import { StaffScheduleCalendar } from "@/components/staff-schedule-calendar";
+import { getT } from "@/lib/i18n/server";
 import { BookingQueue, type BookingRow } from "./booking-queue";
 import { setAvailabilityAction, addExceptionAction, updateExceptionAction, deleteExceptionAction } from "./actions";
 
@@ -26,13 +27,14 @@ export default async function StaffCalendarPage({
     }),
   ]);
 
+  const t = await getT();
   const initial: Record<number, { startMinute: number; endMinute: number }> = {};
   for (const a of availability) initial[a.dayOfWeek] = a;
 
   const bookingRows: BookingRow[] = bookings.map((b) => ({
     id: b.id,
     serviceName: b.service.name,
-    customerName: b.user.name ?? "Customer",
+    customerName: b.user.name ?? t("Customer"),
     customerContact: b.user.phone ?? b.user.email ?? null,
     startAt: b.startAt.toISOString(),
     status: b.status,
@@ -57,11 +59,11 @@ export default async function StaffCalendarPage({
 
   return (
     <Tabs defaultValue="bookings">
-      <TabsList className="mb-4">
-        <TabsTrigger value="bookings">Bookings</TabsTrigger>
-        <TabsTrigger value="calendar">Calendar</TabsTrigger>
-        <TabsTrigger value="availability">My hours</TabsTrigger>
-        <TabsTrigger value="exceptions">Time off</TabsTrigger>
+      <TabsList className="mb-4 h-11! w-full justify-start overflow-x-auto">
+        <TabsTrigger value="bookings">{t("Bookings")}</TabsTrigger>
+        <TabsTrigger value="calendar">{t("Calendar")}</TabsTrigger>
+        <TabsTrigger value="availability">{t("My hours")}</TabsTrigger>
+        <TabsTrigger value="exceptions">{t("Time off")}</TabsTrigger>
       </TabsList>
       <TabsContent value="bookings">
         <BookingQueue slug={slug} bookings={bookingRows} />

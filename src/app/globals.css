@@ -8,7 +8,7 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-body);
-  --font-mono: var(--font-geist-mono);
+  --font-mono: var(--font-body);
   --font-heading: var(--font-body);
   --font-serif: var(--font-display);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -62,115 +62,63 @@
 }
 
 /*
-  CITY IN BLOOM
-  Warm ivory ground, forest green as the one action color, sage for grouped
-  panels, coral and blossom pink as the accents. Display moments use a
-  condensed serif with an italic second line; everything else is DM Sans.
-  Category colors (--guard-1..5) mark map pins and category chips only.
+  Warm ivory ground, white surfaces, deep forest green as the one action
+  color. Sage groups panels and marks availability; amber and sand are the
+  only accents. --guard-1..5 mark map pins only.
 */
 :root {
-  --font-body: var(--font-dm-sans), var(--font-golos), ui-sans-serif, system-ui, sans-serif;
-  --background: oklch(0.966 0.011 78);
-  --foreground: oklch(0.3 0.035 162);
-  --card: oklch(0.99 0.006 85);
-  --card-foreground: oklch(0.3 0.035 162);
-  --popover: oklch(0.99 0.006 85);
-  --popover-foreground: oklch(0.3 0.035 162);
-  --primary: oklch(0.46 0.075 162);
-  --primary-foreground: oklch(0.985 0.008 85);
-  --secondary: oklch(0.935 0.014 80);
-  --secondary-foreground: oklch(0.3 0.035 162);
-  --muted: oklch(0.935 0.012 80);
-  --muted-foreground: oklch(0.52 0.02 160);
-  --accent: oklch(0.93 0.03 140);
-  --accent-foreground: oklch(0.3 0.035 162);
-  --destructive: oklch(0.55 0.17 27);
-  --border: oklch(0.885 0.016 80);
-  --input: oklch(0.86 0.016 80);
-  --ring: oklch(0.46 0.075 162);
-  --chart-1: oklch(0.46 0.075 162);
-  --chart-2: oklch(0.66 0.13 35);
-  --chart-3: oklch(0.42 0.07 265);
-  --chart-4: oklch(0.7 0.12 80);
-  --chart-5: oklch(0.72 0.1 5);
-  --radius: 0.625rem;
+  --font-body: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --background: #fbf9f5;
+  --foreground: #101a17;
+  --card: #ffffff;
+  --card-foreground: #101a17;
+  --popover: #ffffff;
+  --popover-foreground: #101a17;
+  --primary: #06402f;
+  --primary-foreground: #fbf9f5;
+  --secondary: #f3efe8;
+  --secondary-foreground: #101a17;
+  --muted: #f3efe8;
+  --muted-foreground: #5d6763;
+  --accent: #eaf2ec;
+  --accent-foreground: #101a17;
+  --destructive: #b3261e;
+  --border: #e9e4da;
+  --input: #ddd7cb;
+  --ring: #06402f;
+  --chart-1: #06402f;
+  --chart-2: #b7791f;
+  --chart-3: #3d5a80;
+  --chart-4: #7d9b76;
+  --chart-5: #a45a52;
+  --radius: 0.75rem;
 
-  --sage: oklch(0.915 0.032 138);
-  --sage-soft: oklch(0.952 0.016 130);
-  --sage-line: oklch(0.82 0.05 140);
-  --coral: oklch(0.64 0.13 35);
-  --blossom: oklch(0.78 0.085 10);
-  --blossom-foreground: oklch(0.25 0.03 20);
-  --blossom-ink: oklch(0.68 0.12 8);
+  --sage: #e8f1e9;
+  --sage-soft: #f4f8f3;
+  --sage-line: #d3e2d5;
+  --coral: #a86412;
+  --blossom: #fbecd3;
+  --blossom-foreground: #2a1f0e;
+  --blossom-ink: #a86412;
 
-  --guard-1: oklch(0.46 0.075 162); /* forest */
-  --guard-2: oklch(0.6 0.15 30); /* coral red */
-  --guard-3: oklch(0.42 0.07 265); /* slate blue */
-  --guard-4: oklch(0.66 0.12 80); /* ochre */
-  --guard-5: oklch(0.6 0.12 5); /* rose */
+  --guard-1: #06402f;
+  --guard-2: #9a4a2f;
+  --guard-3: #3d5a80;
+  --guard-4: #8a6d1d;
+  --guard-5: #8c4660;
 
-  --sidebar: oklch(0.955 0.012 78);
-  --sidebar-foreground: oklch(0.3 0.035 162);
-  --sidebar-primary: oklch(0.46 0.075 162);
-  --sidebar-primary-foreground: oklch(0.985 0.008 85);
-  --sidebar-accent: oklch(0.93 0.03 140);
-  --sidebar-accent-foreground: oklch(0.3 0.035 162);
-  --sidebar-border: oklch(0.885 0.016 80);
-  --sidebar-ring: oklch(0.46 0.075 162);
+  --sidebar: #f8f5ef;
+  --sidebar-foreground: #101a17;
+  --sidebar-primary: #06402f;
+  --sidebar-primary-foreground: #fbf9f5;
+  --sidebar-accent: #eaf2ec;
+  --sidebar-accent-foreground: #101a17;
+  --sidebar-border: #e9e4da;
+  --sidebar-ring: #06402f;
 }
 
-.dark {
-  --background: oklch(0.2 0.015 162);
-  --foreground: oklch(0.94 0.012 85);
-  --card: oklch(0.25 0.018 162);
-  --card-foreground: oklch(0.94 0.012 85);
-  --popover: oklch(0.25 0.018 162);
-  --popover-foreground: oklch(0.94 0.012 85);
-  --primary: oklch(0.72 0.09 158);
-  --primary-foreground: oklch(0.18 0.02 162);
-  --secondary: oklch(0.3 0.018 162);
-  --secondary-foreground: oklch(0.94 0.012 85);
-  --muted: oklch(0.3 0.018 162);
-  --muted-foreground: oklch(0.7 0.018 150);
-  --accent: oklch(0.34 0.04 150);
-  --accent-foreground: oklch(0.94 0.012 85);
-  --destructive: oklch(0.66 0.17 27);
-  --border: oklch(1 0 0 / 14%);
-  --input: oklch(1 0 0 / 16%);
-  --ring: oklch(0.72 0.09 158);
-  --chart-1: oklch(0.72 0.09 158);
-  --chart-2: oklch(0.72 0.13 35);
-  --chart-3: oklch(0.65 0.08 265);
-  --chart-4: oklch(0.76 0.12 80);
-  --chart-5: oklch(0.76 0.1 5);
-
-  --sage: oklch(0.3 0.03 145);
-  --sage-soft: oklch(0.24 0.02 145);
-  --sage-line: oklch(0.42 0.04 145);
-  --coral: oklch(0.74 0.12 35);
-  --blossom: oklch(0.72 0.09 10);
-  --blossom-foreground: oklch(0.2 0.03 20);
-  --blossom-ink: oklch(0.78 0.1 8);
-
-  --guard-1: oklch(0.72 0.09 158);
-  --guard-2: oklch(0.7 0.14 30);
-  --guard-3: oklch(0.66 0.08 265);
-  --guard-4: oklch(0.76 0.12 80);
-  --guard-5: oklch(0.74 0.11 5);
-
-  --sidebar: oklch(0.23 0.016 162);
-  --sidebar-foreground: oklch(0.94 0.012 85);
-  --sidebar-primary: oklch(0.72 0.09 158);
-  --sidebar-primary-foreground: oklch(0.18 0.02 162);
-  --sidebar-accent: oklch(0.3 0.018 162);
-  --sidebar-accent-foreground: oklch(0.94 0.012 85);
-  --sidebar-border: oklch(1 0 0 / 12%);
-  --sidebar-ring: oklch(0.72 0.09 158);
-}
-
-/* Eyebrow label above a heading or section: small mono caps. */
+/* Small caps label above a heading or section. */
 @utility eyebrow {
-  font-family: var(--font-mono);
   font-size: 0.6875rem;
   line-height: 1rem;
   font-weight: 500;
@@ -202,6 +150,25 @@
   }
   html {
     @apply font-sans;
+    /* Numbers line up in prices, times and tables. */
+    font-variant-numeric: tabular-nums;
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  /* iOS zooms the page when a focused field is under 16px. */
+  @media (max-width: 767px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
+  }
+  button:not(:disabled):active {
+    transform: scale(0.98);
   }
   @media (prefers-reduced-motion: no-preference) {
     html {

@@ -49,3 +49,11 @@ export const smsProvider: SmsProvider =
   process.env.JASMIN_HTTP_URL && process.env.JASMIN_USERNAME && process.env.JASMIN_PASSWORD
     ? new JasminSmsProvider(process.env.JASMIN_HTTP_URL, process.env.JASMIN_USERNAME, process.env.JASMIN_PASSWORD)
     : new ConsoleSmsProvider();
+
+// Read at call time. Development counts as available: codes go to the console.
+export function smsAvailable(): boolean {
+  return (
+    process.env.NODE_ENV !== "production" ||
+    !!(process.env.JASMIN_HTTP_URL && process.env.JASMIN_USERNAME && process.env.JASMIN_PASSWORD)
+  );
+}

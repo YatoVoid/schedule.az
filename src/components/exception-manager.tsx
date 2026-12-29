@@ -16,6 +16,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { ActionResult } from "@/app/login/actions";
+import { useT } from "@/lib/i18n/client";
+import type { Locale } from "@/lib/i18n/core";
+import { formatDate } from "@/lib/i18n/format";
+import { az, enUS, ru } from "react-day-picker/locale";
+
+const DAY_PICKER_LOCALE = { az, en: enUS, ru };
 
 export type ExceptionRow = {
   id: string;
@@ -49,12 +55,9 @@ function isoToDate(s: string) {
   return new Date(y, m - 1, d);
 }
 
-function formatRange(startDate: string, endDate: string) {
-  const opts: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" };
-  const start = isoToDate(startDate).toLocaleDateString(undefined, opts);
-  if (startDate === endDate) return start;
-  const end = isoToDate(endDate).toLocaleDateString(undefined, opts);
-  return `${start} to ${end}`;
+function formatRange(locale: Locale, startDate: string, endDate: string) {
+  const start = formatDate(locale, `${startDate}T00:00:00.000Z`);
+  return startDate === endDate ? start : `${start} – ${formatDate(locale, `${endDate}T00:00:00.000Z`)}`;
 }
 
 function ExceptionForm({
@@ -70,12 +73,14 @@ function ExceptionForm({
   onCancel?: () => void;
   isPending: boolean;
 }) {
+  const t = useT();
   const [state, setState] = useState(initial);
 
   return (
     <div className="flex flex-col gap-4">
       <Calendar
         mode="range"
+        locale={DAY_PICKER_LOCALE[t.locale]}
         selected={{ from: isoToDate(state.startDate), to: isoToDate(state.endDate) }}
         onSelect={(range) => {
           if (!range?.from) return;
@@ -89,25 +94,25 @@ function ExceptionForm({
       />
 
       <div className="flex flex-col gap-2">
-        <Label>Type</Label>
+        <Label>{t("Type")}</Label>
         <Select value={state.type} onValueChange={(v) => v && setState((s) => ({ ...s, type: v as "BUSY" | "FREE" }))}>
           <SelectTrigger className="h-10 text-sm">
-            <SelectValue />
+            <SelectValue>{(v: string) => t(v === "FREE" ? "Free" : "Busy")}</SelectValue>
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="BUSY">Busy</SelectItem>
-            <SelectItem value="FREE">Free</SelectItem>
+            <SelectItem value="BUSY">{t("Busy")}</SelectItem>
+            <SelectItem value="FREE">{t("Free")}</SelectItem>
           </SelectContent>
         </Select>
         <p className="text-xs text-muted-foreground">
-          {state.type === "BUSY" ? "Not bookable on these days." : "Opens a day that's normally closed."}
+          {state.type === "BUSY" ? t("Not bookable on these days.") : t("Opens a day that is normally closed.")}
         </p>
       </div>
 
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-sm font-medium">Repeats every year</p>
-          <p className="text-xs text-muted-foreground">For fixed holidays, same dates each year</p>
+          <p className="text-sm font-medium">{t("Repeats every year")}</p>
+          <p className="text-xs text-muted-foreground">{t("For fixed holidays, same dates each year")}</p>
         </div>
         <Switch
           checked={state.recurringAnnually}
@@ -116,10 +121,10 @@ function ExceptionForm({
       </div>
 
       <div className="flex flex-col gap-2">
-        <Label htmlFor="exception-label">Label (optional)</Label>
+        <Label htmlFor="exception-label">{t("Label (optional)")}</Label>
         <Input
           id="exception-label"
-          placeholder="Novruz holiday"
+          placeholder={t("Novruz holiday")}
           value={state.label}
           onChange={(e) => setState((s) => ({ ...s, label: e.target.value }))}
           className="h-10 text-sm"
@@ -132,7 +137,7 @@ function ExceptionForm({
         </Button>
         {onCancel && (
           <Button variant="outline" onClick={onCancel} disabled={isPending} className="h-11 text-sm">
-            Cancel
+            {t("Cancel")}
           </Button>
         )}
       </div>
@@ -153,6 +158,7 @@ export function ExceptionManager({
   onUpdate: (id: string, state: ExceptionFormState) => Promise<ActionResult>;
   onDelete: (id: string) => Promise<ActionResult>;
 }) {
+  const t = useT();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -168,10 +174,10 @@ export function ExceptionManager({
     startTransition(async () => {
       const result = await onAdd(state);
       if (!result.ok) {
-        toast.error(result.error);
+        toast.error(t(result.error));
         return;
       }
-      toast.success("Added");
+      toast.success(t("Added"));
     });
   }
 
@@ -179,36 +185,36 @@ export function ExceptionManager({
     startTransition(async () => {
       const result = await onUpdate(id, state);
       if (!result.ok) {
-        toast.error(result.error);
+        toast.error(t(result.error));
         return;
       }
       setEditingId(null);
-      toast.success("Updated");
+      toast.success(t("Saved"));
     });
   }
 
   function handleDelete(id: string) {
     startTransition(async () => {
       const result = await onDelete(id);
-      if (!result.ok) toast.error(result.error);
+      if (!result.ok) toast.error(t(result.error));
     });
   }
 
   return (
     <div className="flex flex-col gap-6">
       <div className="rounded-xl border bg-card p-4">
-        <p className="mb-4 text-sm font-medium">Add a day off, busy stretch, or yearly holiday</p>
-        <ExceptionForm initial={blankForm} submitLabel="Add" onSubmit={handleAdd} isPending={isPending} />
+        <p className="mb-4 text-sm font-medium">{t("Add a day off, busy stretch, or yearly holiday")}</p>
+        <ExceptionForm initial={blankForm} submitLabel={t("Add")} onSubmit={handleAdd} isPending={isPending} />
       </div>
 
       <div className="flex flex-col gap-3">
         {exceptions.length === 0 && (
-          <p className="text-center text-sm text-muted-foreground">No exceptions set.</p>
+          <p className="text-center text-sm text-muted-foreground">{t("No time off added.")}</p>
         )}
         {exceptions.map((ex) =>
           editingId === ex.id ? (
             <div key={ex.id} className="rounded-xl border bg-card p-4">
-              <p className="mb-4 text-sm font-medium">Edit</p>
+              <p className="mb-4 text-sm font-medium">{t("Edit")}</p>
               <ExceptionForm
                 initial={{
                   startDate: ex.startDate,
@@ -217,7 +223,7 @@ export function ExceptionManager({
                   recurringAnnually: ex.recurringAnnually,
                   label: ex.label ?? "",
                 }}
-                submitLabel="Save"
+                submitLabel={t("Save")}
                 onSubmit={(state) => handleUpdate(ex.id, state)}
                 onCancel={() => setEditingId(null)}
                 isPending={isPending}
@@ -226,21 +232,21 @@ export function ExceptionManager({
           ) : (
             <div key={ex.id} className="flex items-center justify-between gap-3 rounded-xl border bg-card p-4">
               <div className="min-w-0">
-                <p className="truncate font-medium">{ex.label || (ex.type === "BUSY" ? "Busy" : "Free")}</p>
+                <p className="truncate font-medium">{ex.label || t(ex.type === "BUSY" ? "Busy" : "Free")}</p>
                 <p className="text-sm text-muted-foreground">
-                  {formatRange(ex.startDate, ex.endDate)}
-                  {ex.recurringAnnually ? ", every year" : ""}
+                  {formatRange(t.locale, ex.startDate, ex.endDate)}
+                  {ex.recurringAnnually ? `, ${t("every year")}` : ""}
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <Badge variant={ex.type === "BUSY" ? "outline" : "default"}>
-                  {ex.type === "BUSY" ? "Busy" : "Free"}
+                  {t(ex.type === "BUSY" ? "Busy" : "Free")}
                 </Badge>
                 <Button variant="ghost" size="sm" onClick={() => setEditingId(ex.id)}>
-                  Edit
+                  {t("Edit")}
                 </Button>
                 <Button variant="ghost" size="sm" onClick={() => handleDelete(ex.id)}>
-                  Remove
+                  {t("Remove")}
                 </Button>
               </div>
             </div>

@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useT } from "@/lib/i18n/client";
 import type { ActionResult } from "@/app/login/actions";
 
 export function StaffNameForm({
@@ -22,6 +23,7 @@ export function StaffNameForm({
   role: "ADMIN" | "STAFF";
   onSave: (name: string) => Promise<ActionResult>;
 }) {
+  const t = useT();
   const [name, setName] = useState(initialName);
   const [isPending, startTransition] = useTransition();
 
@@ -29,10 +31,10 @@ export function StaffNameForm({
     startTransition(async () => {
       const result = await onSave(name);
       if (!result.ok) {
-        toast.error(result.error);
+        toast.error(t(result.error));
         return;
       }
-      toast.success("Saved");
+      toast.success(t("Saved"));
     });
   }
 
@@ -40,8 +42,8 @@ export function StaffNameForm({
     <Card>
       <CardHeader>
         <div className="flex items-center justify-between gap-3">
-          <CardTitle className="text-lg">Profile</CardTitle>
-          <Badge variant={role === "ADMIN" ? "default" : "outline"}>{role === "ADMIN" ? "Admin" : "Staff"}</Badge>
+          <CardTitle className="text-lg">{t("Profile")}</CardTitle>
+          <Badge variant={role === "ADMIN" ? "default" : "outline"}>{t(role === "ADMIN" ? "Admin" : "Staff")}</Badge>
         </div>
       </CardHeader>
       <CardContent>
@@ -53,18 +55,18 @@ export function StaffNameForm({
           }}
         >
           <div className="flex flex-col gap-2">
-            <Label htmlFor="staff-name">Name</Label>
+            <Label htmlFor="staff-name">{t("Name")}</Label>
             <Input
               id="staff-name"
-              placeholder="Unnamed"
+              placeholder={t("Unnamed")}
               value={name}
               onChange={(e) => setName(e.target.value)}
               className="h-12 text-base"
             />
           </div>
-          <p className="text-sm text-muted-foreground">Logs in with {phone ?? email}</p>
+          <p className="text-sm text-muted-foreground">{t("Logs in with {identifier}", { identifier: phone ?? email ?? "" })}</p>
           <Button type="submit" disabled={isPending} className="h-11 self-start text-sm">
-            {isPending ? "Saving..." : "Save"}
+            {isPending ? t("Saving...") : t("Save")}
           </Button>
         </form>
       </CardContent>

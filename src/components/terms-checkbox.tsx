@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useT } from "@/lib/i18n/client";
 
 // Clickwrap: unchecked by default, and the server actions refuse to send or
 // verify a code without it. Links open in a new tab so the half-filled form
@@ -12,6 +15,7 @@ export function TermsCheckbox({
   checked: boolean;
   onChange: (checked: boolean) => void;
 }) {
+  const t = useT();
   return (
     <label htmlFor={id} className="flex items-start gap-2.5 text-sm leading-snug text-muted-foreground">
       <input
@@ -22,15 +26,14 @@ export function TermsCheckbox({
         className="mt-0.5 size-4 shrink-0 accent-primary"
       />
       <span>
-        I agree to the{" "}
+        {t("I accept the terms and privacy policy.")}{" "}
         <Link href="/terms" target="_blank" className="font-medium text-foreground underline underline-offset-4">
-          Terms
-        </Link>{" "}
-        and have read the{" "}
-        <Link href="/privacy" target="_blank" className="font-medium text-foreground underline underline-offset-4">
-          Privacy Policy
+          {t("Terms")}
         </Link>
-        .
+        {" · "}
+        <Link href="/privacy" target="_blank" className="font-medium text-foreground underline underline-offset-4">
+          {t("Privacy")}
+        </Link>
       </span>
     </label>
   );

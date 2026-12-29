@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/lib/i18n/client";
 
 export function CopyLink({ path }: { path: string }) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
   const [origin, setOrigin] = useState("");
 
@@ -26,9 +28,9 @@ export function CopyLink({ path }: { path: string }) {
 
   return (
     <div className="flex items-center gap-2 rounded-xl border bg-card p-3">
-      <p className="min-w-0 flex-1 truncate font-mono text-sm text-muted-foreground">{url || path}</p>
+      <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{url || path}</p>
       <Button variant="outline" size="sm" onClick={handleCopy} className="shrink-0">
-        {copied ? "Copied" : "Copy"}
+        {copied ? t("Copied") : t("Copy")}
       </Button>
     </div>
   );

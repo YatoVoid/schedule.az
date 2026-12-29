@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { isDevTestPhone } from "@/lib/phone";
+import { useT } from "@/lib/i18n/client";
 import { sendStaffInviteCodeAction, confirmStaffInviteAction, removeStaffAction } from "./actions";
 
 type MemberRow = { id: string; phone: string | null; name: string | null; role: "ADMIN" | "STAFF" };
@@ -31,6 +32,7 @@ export function StaffManager({
   members: MemberRow[];
   currentMemberId: string;
 }) {
+  const t = useT();
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
   const [role, setRole] = useState<"ADMIN" | "STAFF">("STAFF");
@@ -41,14 +43,12 @@ export function StaffManager({
     startTransition(async () => {
       const result = await sendStaffInviteCodeAction(slug, phone);
       if (!result.ok) {
-        toast.error(result.error);
+        toast.error(t(result.error));
         return;
       }
       setCodeSent(true);
       toast.success(
-        isDevTestPhone(phone)
-          ? "Dev phone, enter code 0000"
-          : "Code sent. Have them read it back to you.",
+        isDevTestPhone(phone) ? "0000" : t("Code sent. Have them read it back to you."),
       );
     });
   }
@@ -57,30 +57,30 @@ export function StaffManager({
     startTransition(async () => {
       const result = await confirmStaffInviteAction(slug, phone, code, role);
       if (!result.ok) {
-        toast.error(result.error);
+        toast.error(t(result.error));
         return;
       }
       setPhone("");
       setCode("");
       setCodeSent(false);
-      toast.success(role === "ADMIN" ? "Admin added" : "Staff member added");
+      toast.success(t("Added to your team"));
     });
   }
 
   function handleRemove(id: string) {
     startTransition(async () => {
       const result = await removeStaffAction(slug, id);
-      if (!result.ok) toast.error(result.error);
+      if (!result.ok) toast.error(t(result.error));
     });
   }
 
-  const phoneValid = isDevTestPhone(phone) || phone.trim().length >= 9;
+  const phoneValid = isDevTestPhone(phone) || (phone.includes("@") ? phone.trim().length >= 5 : phone.trim().length >= 9);
 
   return (
     <div className="flex flex-col gap-6">
       <Card className="border-sage-line! bg-sage! [&_[data-slot=select-trigger]]:bg-card [&_input]:bg-card">
         <CardHeader>
-          <CardTitle className="text-xl font-medium tracking-tight">Add to your team</CardTitle>
+          <CardTitle className="text-xl font-medium tracking-tight">{t("Add to your team")}</CardTitle>
         </CardHeader>
         <CardContent>
           <form
@@ -93,13 +93,12 @@ export function StaffManager({
             }}
           >
             <div className="flex flex-col gap-2">
-              <Label htmlFor="staff-phone">Phone number</Label>
+              <Label htmlFor="staff-phone">{t("Phone number or email")}</Label>
               <div className="relative">
                 <PhoneIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   id="staff-phone"
-                  inputMode="tel"
-                  placeholder="050 123 45 67"
+                  placeholder={t("050 123 45 67 or name@example.com")}
                   value={phone}
                   disabled={codeSent}
                   onChange={(e) => setPhone(e.target.value)}
@@ -108,14 +107,14 @@ export function StaffManager({
               </div>
               <p className="text-xs text-muted-foreground">
                 {codeSent
-                  ? "A code was sent to this number. Have them read it back to you below."
-                  : "They'll get a verification code first, so you can only add a number the person actually holds."}
+                  ? t("A code was sent. Have them read it back to you below.")
+                  : t("They get a verification code first, so you can only add someone who really holds that contact.")}
               </p>
             </div>
 
             {codeSent && (
               <div className="flex flex-col gap-2">
-                <Label htmlFor="staff-code">Verification code</Label>
+                <Label htmlFor="staff-code">{t("Verification code")}</Label>
                 <div className="relative">
                   <KeyRoundIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
@@ -136,34 +135,34 @@ export function StaffManager({
                   }}
                   className="w-fit text-xs text-muted-foreground underline underline-offset-4"
                 >
-                  Use a different number
+                  {t("Use a different contact")}
                 </button>
               </div>
             )}
 
             <div className="flex flex-col gap-2">
-              <Label htmlFor="staff-role">Role</Label>
+              <Label htmlFor="staff-role">{t("Role")}</Label>
               <Select value={role} onValueChange={(v) => setRole((v as "ADMIN" | "STAFF") ?? "STAFF")}>
                 <SelectTrigger id="staff-role" className="h-12 text-base">
-                  <SelectValue />
+                  <SelectValue>{(v: string) => t(v === "ADMIN" ? "Admin" : "Staff")}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="STAFF">Staff</SelectItem>
-                  <SelectItem value="ADMIN">Admin</SelectItem>
+                  <SelectItem value="STAFF">{t("Staff")}</SelectItem>
+                  <SelectItem value="ADMIN">{t("Admin")}</SelectItem>
                 </SelectContent>
               </Select>
               <p className="text-xs text-muted-foreground">
-                {role === "ADMIN" ? "Full access, same as you." : "Sees only their own calendar and bookings."}
+                {role === "ADMIN" ? t("Full access, same as you.") : t("Sees only their own calendar and bookings.")}
               </p>
             </div>
 
             <Button
               type="submit"
-              variant="blossom"
+              
               disabled={isPending || (!codeSent && !phoneValid) || (codeSent && code.trim().length === 0)}
               className="h-12 text-base"
             >
-              {codeSent ? "Confirm and add to team" : "Send verification code"}
+              {codeSent ? t("Confirm and add to team") : t("Send verification code")}
             </Button>
           </form>
         </CardContent>
@@ -171,7 +170,7 @@ export function StaffManager({
 
       <div className="flex flex-col gap-3">
         {members.length === 0 && (
-          <p className="text-center text-sm text-muted-foreground">No team members yet.</p>
+          <p className="text-center text-sm text-muted-foreground">{t("No team members yet.")}</p>
         )}
         {members.map((member) => (
           <div key={member.id} className="surface flex items-center justify-between gap-3 p-4">
@@ -184,17 +183,17 @@ export function StaffManager({
                 </AvatarFallback>
               </Avatar>
               <div className="min-w-0">
-                <p className="truncate text-base font-medium">{member.name ?? "Unnamed"}</p>
-                <p className="text-sm text-muted-foreground">{member.phone}</p>
+                <p className="truncate text-base font-medium">{member.name ?? t("Unnamed")}</p>
+                <p className="truncate text-sm text-muted-foreground">{member.phone}</p>
               </div>
             </Link>
             <div className="flex shrink-0 items-center gap-2">
               <Badge variant={member.role === "ADMIN" ? "default" : "outline"}>
-                {member.role === "ADMIN" ? "Admin" : "Staff"}
+                {t(member.role === "ADMIN" ? "Admin" : "Staff")}
               </Badge>
               {member.id !== currentMemberId && (
                 <Button variant="ghost" size="sm" onClick={() => handleRemove(member.id)}>
-                  Remove
+                  {t("Remove")}
                 </Button>
               )}
             </div>

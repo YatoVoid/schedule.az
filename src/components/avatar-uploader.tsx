@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { useT } from "@/lib/i18n/client";
 import { uploadAvatarAction } from "@/app/profile-setup/actions";
 
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
@@ -16,6 +17,7 @@ export function AvatarUploader({
   fallbackInitial: string;
   size?: "lg" | "md";
 }) {
+  const t = useT();
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(initialAvatarUrl);
@@ -29,7 +31,7 @@ export function AvatarUploader({
     if (!file) return;
 
     if (file.size > MAX_AVATAR_BYTES) {
-      toast.error("Image must be under 5MB");
+      toast.error(t("Image must be under 5MB"));
       return;
     }
 
@@ -42,7 +44,7 @@ export function AvatarUploader({
     startTransition(async () => {
       const result = await uploadAvatarAction(formData);
       if (!result.ok) {
-        toast.error(result.error);
+        toast.error(t(result.error));
         setPreview(initialAvatarUrl);
         return;
       }
@@ -69,7 +71,7 @@ export function AvatarUploader({
           </span>
         )}
         <span className="absolute inset-0 flex items-center justify-center bg-foreground/50 text-[10px] font-medium text-background opacity-0 transition-opacity group-hover:opacity-100">
-          {isPending ? "..." : preview ? "Change" : "Add photo"}
+          {isPending ? "..." : preview ? t("Change") : t("Add photo")}
         </span>
       </button>
       <button
@@ -78,7 +80,7 @@ export function AvatarUploader({
         onClick={() => fileInputRef.current?.click()}
         disabled={isPending}
       >
-        {preview ? "Change photo" : "Add a profile photo"}
+        {preview ? t("Change photo") : t("Add a profile photo")}
       </button>
       <input
         ref={fileInputRef}

@@ -7,7 +7,10 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { StatusPill } from "@/components/status-pill";
-import { bakuNowLabeled, formatBookingTime } from "@/lib/baku-time";
+import type { T } from "@/lib/i18n/core";
+import { useT } from "@/lib/i18n/client";
+import { formatClock, formatDate } from "@/lib/i18n/format";
+import { bakuNowLabeled } from "@/lib/baku-time";
 import { respondToBookingAction, completeBookingAction } from "./actions";
 
 export type BookingRow = {
@@ -20,23 +23,20 @@ export type BookingRow = {
   rescheduledAt: string | null;
 };
 
-function dayLabel(iso: string) {
-  const date = new Date(iso);
+function dayLabel(iso: string, t: T) {
+  const day = iso.slice(0, 10);
   const today = bakuNowLabeled();
-  const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000);
-  const sameDay = (a: Date, b: Date) =>
-    a.getUTCFullYear() === b.getUTCFullYear() && a.getUTCMonth() === b.getUTCMonth() && a.getUTCDate() === b.getUTCDate();
-  if (sameDay(date, today)) return "Today";
-  if (sameDay(date, tomorrow)) return "Tomorrow";
-  return formatBookingTime(date, { weekday: "long", month: "long", day: "numeric" });
+  if (day === today.toISOString().slice(0, 10)) return t("Today");
+  if (day === new Date(today.getTime() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10)) return t("Tomorrow");
+  return formatDate(t.locale, iso, { weekday: true });
 }
 
 // Groups a date-sorted list into day sections, so "20 bookings this week"
 // reads as a handful of labeled days instead of one long list of raw dates.
-function groupByDay<T extends { startAt: string }>(rows: T[]) {
-  const groups: { label: string; rows: T[] }[] = [];
+function groupByDay<Row extends { startAt: string }>(rows: Row[], t: T) {
+  const groups: { label: string; rows: Row[] }[] = [];
   for (const row of rows) {
-    const label = dayLabel(row.startAt);
+    const label = dayLabel(row.startAt, t);
     const last = groups[groups.length - 1];
     if (last && last.label === label) last.rows.push(row);
     else groups.push({ label, rows: [row] });
@@ -44,11 +44,8 @@ function groupByDay<T extends { startAt: string }>(rows: T[]) {
   return groups;
 }
 
-function formatTime(iso: string) {
-  return formatBookingTime(iso, { hour: "numeric", minute: "2-digit" });
-}
-
 export function BookingQueue({ slug, bookings }: { slug: string; bookings: BookingRow[] }) {
+  const t = useT();
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [prices, setPrices] = useState<Record<string, string>>({});
   const [completingId, setCompletingId] = useState<string | null>(null);
@@ -57,7 +54,7 @@ export function BookingQueue({ slug, bookings }: { slug: string; bookings: Booki
   function respond(id: string, status: "CONFIRMED" | "DECLINED") {
     startTransition(async () => {
       const result = await respondToBookingAction(slug, id, status, notes[id] ?? "");
-      if (!result.ok) toast.error(result.error);
+      if (!result.ok) toast.error(t(result.error));
     });
   }
 
@@ -65,22 +62,22 @@ export function BookingQueue({ slug, bookings }: { slug: string; bookings: Booki
     startTransition(async () => {
       const result = await completeBookingAction(slug, id, prices[id] ?? "");
       if (!result.ok) {
-        toast.error(result.error);
+        toast.error(t(result.error));
         return;
       }
       setCompletingId(null);
-      toast.success("Marked as completed");
+      toast.success(t("Marked as completed"));
     });
   }
 
   const pending = bookings.filter((b) => b.status === "PENDING_CONFIRMATION");
   const upcoming = bookings.filter((b) => b.status === "CONFIRMED");
-  const upcomingGroups = groupByDay(upcoming);
+  const upcomingGroups = groupByDay(upcoming, t);
 
   if (bookings.length === 0) {
     return (
       <p className="surface p-6 text-center text-sm text-muted-foreground">
-        No bookings yet. They&apos;ll show up here once customers can book online.
+        {t("No bookings yet. Once your public page is shared and someone books, requests will show up here.")}
       </p>
     );
   }
@@ -89,38 +86,38 @@ export function BookingQueue({ slug, bookings }: { slug: string; bookings: Booki
     <div className="flex flex-col gap-6">
       {pending.length > 0 && (
         <section className="flex flex-col gap-3">
-          <h2 className="eyebrow text-muted-foreground">Needs your response</h2>
+          <h2 className="eyebrow text-muted-foreground">{t("Needs a response")}</h2>
           {pending.map((b) => (
             <div key={b.id} className="surface flex flex-col gap-3 p-4 sm:p-5">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-base font-semibold">{b.serviceName}</p>
                   <p className="text-sm text-muted-foreground">
-                    {b.customerName} · {dayLabel(b.startAt)} at {formatTime(b.startAt)}
+                    {b.customerName} · {dayLabel(b.startAt, t)}, {formatClock(b.startAt)}
                   </p>
                   {b.customerContact && <p className="text-sm text-muted-foreground">{b.customerContact}</p>}
                 </div>
                 <div className="flex flex-col items-end gap-1">
                   <StatusPill status="PENDING_CONFIRMATION" />
-                  {b.rescheduledAt && <Badge variant="outline">Rescheduled</Badge>}
+                  {b.rescheduledAt && <Badge variant="outline">{t("Rescheduled")}</Badge>}
                 </div>
               </div>
               <Textarea
-                placeholder="Message the customer (optional)"
+                placeholder={t("Message the customer (optional)")}
                 value={notes[b.id] ?? ""}
                 onChange={(e) => setNotes((prev) => ({ ...prev, [b.id]: e.target.value }))}
               />
               <div className="flex gap-2">
-                <Button variant="blossom" className="h-9 flex-1" disabled={isPending} onClick={() => respond(b.id, "CONFIRMED")}>
-                  Accept
+                <Button className="h-11 flex-1" disabled={isPending} onClick={() => respond(b.id, "CONFIRMED")}>
+                  {t("Accept")}
                 </Button>
                 <Button
                   variant="outline"
-                  className="h-9 flex-1"
+                  className="h-11 flex-1"
                   disabled={isPending}
                   onClick={() => respond(b.id, "DECLINED")}
                 >
-                  Decline
+                  {t("Decline")}
                 </Button>
               </div>
             </div>
@@ -130,7 +127,7 @@ export function BookingQueue({ slug, bookings }: { slug: string; bookings: Booki
 
       {upcomingGroups.length > 0 && (
         <section className="flex flex-col gap-4">
-          <h2 className="eyebrow text-muted-foreground">Confirmed</h2>
+          <h2 className="eyebrow text-muted-foreground">{t("Confirmed")}</h2>
           {upcomingGroups.map((group) => (
             <div key={group.label} className="flex flex-col gap-2">
               <p className="eyebrow text-primary">{group.label}</p>
@@ -139,7 +136,7 @@ export function BookingQueue({ slug, bookings }: { slug: string; bookings: Booki
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="font-medium">
-                        {formatTime(b.startAt)} · {b.serviceName}
+                        {formatClock(b.startAt)} · {b.serviceName}
                       </p>
                       <p className="text-sm text-muted-foreground">
                         {b.customerName}
@@ -153,23 +150,23 @@ export function BookingQueue({ slug, bookings }: { slug: string; bookings: Booki
                     <div className="flex flex-col gap-2">
                       <Input
                         inputMode="decimal"
-                        placeholder="Amount charged (AZN), optional"
+                        placeholder={t("Amount charged (AZN), optional")}
                         value={prices[b.id] ?? ""}
                         onChange={(e) => setPrices((prev) => ({ ...prev, [b.id]: e.target.value }))}
                         className="h-10 text-sm"
                       />
                       <div className="flex gap-2">
                         <Button size="sm" className="flex-1" disabled={isPending} onClick={() => complete(b.id)}>
-                          Confirm completed
+                          {t("Confirm completed")}
                         </Button>
                         <Button size="sm" variant="ghost" onClick={() => setCompletingId(null)}>
-                          Cancel
+                          {t("Cancel")}
                         </Button>
                       </div>
                     </div>
                   ) : (
                     <Button size="sm" variant="outline" className="self-start" onClick={() => setCompletingId(b.id)}>
-                      Mark as completed
+                      {t("Mark as completed")}
                     </Button>
                   )}
                 </div>

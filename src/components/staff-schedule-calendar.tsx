@@ -1,6 +1,8 @@
 "use client";
 
 import { Calendar } from "@/components/ui/calendar";
+import { az, enUS, ru } from "react-day-picker/locale";
+import { useT } from "@/lib/i18n/client";
 
 export type ScheduleException = {
   startDate: string; // "YYYY-MM-DD"
@@ -58,6 +60,7 @@ export function StaffScheduleCalendar({
   exceptions: ScheduleException[];
   bookedDates: string[]; // "YYYY-MM-DD"
 }) {
+  const t = useT();
   const weeklyDays = new Set(
     Object.entries(weeklyAvailability)
       .filter(([, v]) => v)
@@ -69,6 +72,7 @@ export function StaffScheduleCalendar({
     <div className="flex flex-col gap-3">
       <Calendar
         mode="single"
+        locale={{ az, en: enUS, ru }[t.locale]}
         selected={undefined}
         onSelect={() => {}}
         modifiers={{
@@ -83,13 +87,13 @@ export function StaffScheduleCalendar({
           free: "bg-primary/15 text-primary rounded-[var(--cell-radius)]",
           open: "bg-muted text-foreground rounded-[var(--cell-radius)]",
         }}
-        className="self-center rounded-xl border"
+        className="self-center rounded-xl border bg-card [--cell-size:--spacing(11)] max-[360px]:[--cell-size:--spacing(9)]"
       />
       <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        <LegendDot className="bg-muted" label="Open" />
-        <LegendDot className="bg-muted-foreground/30" label="Booked" />
-        <LegendDot className="bg-primary/15" label="Free (extra)" />
-        <LegendDot className="bg-destructive/15" label="Busy" />
+        <LegendDot className="bg-muted" label={t("Open")} />
+        <LegendDot className="bg-muted-foreground/30" label={t("Booked")} />
+        <LegendDot className="bg-primary/15" label={t("Free (extra)")} />
+        <LegendDot className="bg-destructive/15" label={t("Busy")} />
       </div>
     </div>
   );

@@ -1,3 +1,6 @@
+"use client";
+
+import { useT } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 
 export type BookingStatus = "PENDING_CONFIRMATION" | "CONFIRMED" | "DECLINED" | "CANCELLED" | "COMPLETED";
@@ -11,23 +14,24 @@ const LABEL: Record<BookingStatus, string> = {
 };
 
 const TONE: Record<BookingStatus, string> = {
-  PENDING_CONFIRMATION: "bg-coral/12 text-coral",
+  PENDING_CONFIRMATION: "bg-blossom text-[#7a4a0c]",
   CONFIRMED: "bg-sage text-primary",
   COMPLETED: "bg-primary text-primary-foreground",
-  DECLINED: "bg-muted text-muted-foreground",
+  DECLINED: "bg-destructive/10 text-destructive",
   CANCELLED: "bg-muted text-muted-foreground",
 };
 
 export function StatusPill({ status, className }: { status: BookingStatus; className?: string }) {
+  const t = useT();
   return (
     <span
       className={cn(
-        "inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-xs font-semibold",
+        "inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-xs font-semibold whitespace-nowrap",
         TONE[status],
         className,
       )}
     >
-      {LABEL[status]}
+      {t(LABEL[status])}
     </span>
   );
 }

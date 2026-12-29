@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { submitReviewAction } from "@/app/[slug]/actions";
+import { useT } from "@/lib/i18n/client";
 
 type ExistingReview = { rating: number; message: string | null };
 
@@ -18,6 +19,7 @@ export function ReviewForm({
   initialReview: ExistingReview | null;
   googleReviewUrl: string | null;
 }) {
+  const t = useT();
   const [review, setReview] = useState(initialReview);
   const [editing, setEditing] = useState(!initialReview);
   const [rating, setRating] = useState(initialReview?.rating ?? 0);
@@ -28,12 +30,12 @@ export function ReviewForm({
     startTransition(async () => {
       const result = await submitReviewAction(storeSlug, { rating, message });
       if (!result.ok) {
-        toast.error(result.error);
+        toast.error(t(result.error));
         return;
       }
       setReview({ rating, message: message.trim() || null });
       setEditing(false);
-      toast.success("Thanks for the rating!");
+      toast.success(t("Thanks for the rating!"));
     });
   }
 
@@ -47,7 +49,7 @@ export function ReviewForm({
                 <StarIcon key={i} className="size-4" fill={i < review.rating ? "currentColor" : "none"} />
               ))}
             </span>
-            <span className="text-muted-foreground">Your rating</span>
+            <span className="text-muted-foreground">{t("Your rating")}</span>
           </div>
           <Button
             variant="ghost"
@@ -58,7 +60,7 @@ export function ReviewForm({
               setEditing(true);
             }}
           >
-            Change
+            {t("Change")}
           </Button>
         </div>
         {googleReviewUrl && (
@@ -68,7 +70,7 @@ export function ReviewForm({
             rel="noopener noreferrer"
             className="text-sm font-medium text-primary underline underline-offset-4"
           >
-            Also post this rating on Google
+            {t("Also post this rating on Google")}
           </a>
         )}
       </div>
@@ -77,7 +79,7 @@ export function ReviewForm({
 
   return (
     <div className="flex flex-col gap-3 rounded-md border p-3">
-      <p className="text-sm font-medium">Rate your visit</p>
+      <p className="text-sm font-medium">{t("Rate your visit")}</p>
       <div className="flex items-center gap-1">
         {Array.from({ length: 5 }, (_, i) => {
           const value = i + 1;
@@ -86,8 +88,8 @@ export function ReviewForm({
               key={value}
               type="button"
               onClick={() => setRating(value)}
-              aria-label={`${value} star${value === 1 ? "" : "s"}`}
-              className="text-primary"
+              aria-label={t.n(value, "star")}
+              className="flex size-10 items-center justify-center text-primary"
             >
               <StarIcon className="size-6" fill={value <= rating ? "currentColor" : "none"} />
             </button>
@@ -96,13 +98,13 @@ export function ReviewForm({
       </div>
 
       <Textarea
-        placeholder="Add a comment (optional)"
+        placeholder={t("Add a comment (optional)")}
         value={message}
         onChange={(e) => setMessage(e.target.value)}
       />
 
       <Button size="sm" onClick={handleSubmit} disabled={rating === 0 || isPending} className="w-fit">
-        {isPending ? "Submitting..." : "Submit rating"}
+        {isPending ? t("Submitting...") : t("Submit rating")}
       </Button>
     </div>
   );

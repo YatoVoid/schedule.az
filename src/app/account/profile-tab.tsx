@@ -8,6 +8,8 @@ import { ProfileName } from "./profile-name";
 import { ProfileUsername } from "./profile-username";
 import { logoutAction } from "@/app/actions";
 import type { UserMembership } from "@/lib/auth";
+import { useT } from "@/lib/i18n/client";
+import { LanguageSwitcher } from "@/components/language-switcher";
 
 export function ProfileTab({
   identifier,
@@ -26,11 +28,12 @@ export function ProfileTab({
   memberships: UserMembership[];
   stats: { upcoming: number; attended: number; favorites: number };
 }) {
+  const t = useT();
   return (
     <div className="flex flex-col gap-5">
       <div className="grid gap-5 md:grid-cols-2">
         <section className="panel-sage flex flex-col gap-4 p-5 sm:p-6">
-          <p className="eyebrow text-primary">Your profile</p>
+          <p className="eyebrow text-primary">{t("Your profile")}</p>
           <div className="surface flex items-center gap-4 p-4">
             <AvatarUploader size="md" initialAvatarUrl={avatarUrl} fallbackInitial={fallbackInitial} />
             <div className="flex min-w-0 flex-col gap-1">
@@ -38,15 +41,19 @@ export function ProfileTab({
               <ProfileUsername initialUsername={username} />
             </div>
           </div>
+          <div className="flex items-center justify-between gap-2 text-sm">
+            <span className="text-muted-foreground">{t("Language")}</span>
+            <LanguageSwitcher />
+          </div>
           <form action={logoutAction} className="mt-auto">
-            <Button type="submit" className="h-9 rounded-full px-5">
-              Log out
+            <Button type="submit" className="rounded-full px-5">
+              {t("Log out")}
             </Button>
           </form>
         </section>
 
         <section className="panel-sage flex flex-col gap-4 p-5 sm:p-6">
-          <p className="eyebrow text-primary">Your businesses</p>
+          <p className="eyebrow text-primary">{t("Your businesses")}</p>
           {memberships.length > 0 ? (
             <div className="surface flex flex-col gap-2 p-4">
               {memberships.map((m) => (
@@ -56,7 +63,7 @@ export function ProfileTab({
                   className="flex items-center justify-between rounded-lg border bg-background/40 px-3 py-2.5 text-sm hover:bg-sage-soft"
                 >
                   <span className="truncate">{m.storeName}</span>
-                  <span className="text-xs text-muted-foreground">{m.role === "ADMIN" ? "Owner" : "Staff"}</span>
+                  <span className="text-xs text-muted-foreground">{t(m.role === "ADMIN" ? "Owner" : "Staff")}</span>
                 </Link>
               ))}
               <Link
@@ -64,17 +71,17 @@ export function ProfileTab({
                 className="mt-2 flex w-fit items-center gap-1.5 text-sm font-medium text-coral underline underline-offset-4"
               >
                 <PlusIcon className="size-3.5" />
-                Add another business
+                {t("Add another business")}
               </Link>
             </div>
           ) : (
             <div className="surface p-4">
-              <p className="text-sm font-medium">Run a business in Baku?</p>
+              <p className="text-sm font-medium">{t("Own a business?")}</p>
               <p className="mt-1 text-sm text-muted-foreground">
-                List it on Schedule.az and take real bookings instead of managing them over WhatsApp.
+                {t("Start accepting bookings and grow your business with Schedule.az.")}
               </p>
               <Button render={<Link href="/onboarding" />} nativeButton={false} size="sm" className="mt-3">
-                List your business
+                {t("List your business")}
               </Button>
             </div>
           )}
@@ -82,9 +89,9 @@ export function ProfileTab({
       </div>
 
       <dl className="grid grid-cols-3 gap-3 sm:gap-5">
-        <Stat label="Upcoming" value={stats.upcoming} />
-        <Stat label="Attended" value={stats.attended} />
-        <Stat label="Favorites" value={stats.favorites} accent />
+        <Stat label={t("Upcoming")} value={stats.upcoming} />
+        <Stat label={t("Attended")} value={stats.attended} />
+        <Stat label={t("Saved")} value={stats.favorites} accent />
       </dl>
     </div>
   );
@@ -94,7 +101,7 @@ function Stat({ label, value, accent }: { label: string; value: number; accent?:
   return (
     <div className="surface flex flex-col-reverse items-center gap-1 px-2 py-4">
       <dt className="eyebrow text-muted-foreground">{label}</dt>
-      <dd className={`font-serif text-4xl italic ${accent ? "text-coral" : "text-foreground"}`}>{value}</dd>
+      <dd className={`font-serif text-3xl font-semibold ${accent ? "text-coral" : "text-foreground"}`}>{value}</dd>
     </div>
   );
 }

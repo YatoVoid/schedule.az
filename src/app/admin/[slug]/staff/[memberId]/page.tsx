@@ -5,6 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AvailabilityEditor } from "@/components/availability-editor";
 import { ExceptionManager, type ExceptionRow } from "@/components/exception-manager";
 import { StaffScheduleCalendar, type ScheduleException } from "@/components/staff-schedule-calendar";
+import { getT } from "@/lib/i18n/server";
 import { StaffNameForm } from "./staff-name-form";
 import {
   updateStaffNameAction,
@@ -21,7 +22,7 @@ export default async function AdminStaffDetailPage({
   const { membership } = await requireStoreAdmin(slug);
 
   const target = await prisma.storeMember.findFirst({
-    where: { id: memberId, storeId: membership.storeId },
+    where: { id: memberId, active: true, storeId: membership.storeId },
     include: { user: true },
   });
   if (!target) notFound();
@@ -35,6 +36,7 @@ export default async function AdminStaffDetailPage({
     }),
   ]);
 
+  const t = await getT();
   const initialAvailability: Record<number, { startMinute: number; endMinute: number }> = {};
   for (const a of availability) initialAvailability[a.dayOfWeek] = a;
 
@@ -73,10 +75,10 @@ export default async function AdminStaffDetailPage({
       />
 
       <Tabs defaultValue="calendar">
-        <TabsList className="mb-4">
-          <TabsTrigger value="calendar">Calendar</TabsTrigger>
-          <TabsTrigger value="hours">Hours</TabsTrigger>
-          <TabsTrigger value="timeoff">Time off</TabsTrigger>
+        <TabsList className="mb-4 h-11! w-full justify-start overflow-x-auto">
+          <TabsTrigger value="calendar">{t("Calendar")}</TabsTrigger>
+          <TabsTrigger value="hours">{t("Hours")}</TabsTrigger>
+          <TabsTrigger value="timeoff">{t("Time off")}</TabsTrigger>
         </TabsList>
         <TabsContent value="calendar">
           <StaffScheduleCalendar

@@ -16,7 +16,7 @@ import type { ExceptionFormState } from "@/components/exception-manager";
 async function requireTargetMember(slug: string, memberId: string) {
   const { membership: admin } = await requireStoreAdmin(slug);
   const target = await prisma.storeMember.findFirst({
-    where: { id: memberId, storeId: admin.storeId },
+    where: { id: memberId, storeId: admin.storeId, active: true },
   });
   if (!target) throw new Error("Team member not found");
   return { admin, target };

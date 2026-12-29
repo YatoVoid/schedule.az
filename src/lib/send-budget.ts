@@ -40,7 +40,7 @@ export class SendBudgetError extends Error {
 export async function reserveSend(params: {
   channel: SendChannel;
   recipient: string;
-  kind: "OTP" | "REMINDER";
+  kind: "OTP" | "REMINDER" | "NOTICE";
   ip?: string | null;
 }) {
   const now = Date.now();
@@ -52,7 +52,10 @@ export async function reserveSend(params: {
     const channelCount = await tx.messageSend.count({
       where: { channel: params.channel, createdAt: { gte: dayAgo } },
     });
-    if (channelCount >= DAILY_CAP[params.channel]) return "channel" as const;
+    // Booking notices stop early so they can never use up the allowance
+    // that login codes need.
+    const cap = params.kind === "NOTICE" ? Math.floor(DAILY_CAP[params.channel] * 0.7) : DAILY_CAP[params.channel];
+    if (channelCount >= cap) return "channel" as const;
 
     const recipientCount = await tx.messageSend.count({
       where: { recipient: params.recipient, createdAt: { gte: dayAgo } },

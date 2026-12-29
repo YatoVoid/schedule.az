@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { ChevronLeftIcon, StoreIcon } from "lucide-react";
+import { getT } from "@/lib/i18n/server";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
-export function StudioIntro({
+export async function StudioIntro({
   storeName,
   roleLabel,
   logoUrl,
@@ -11,19 +12,20 @@ export function StudioIntro({
   roleLabel: string;
   logoUrl: string | null;
 }) {
+  const t = await getT();
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-4 sm:grid sm:grid-cols-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           href="/"
           className="flex items-center gap-0.5 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
         >
           <ChevronLeftIcon className="size-4" />
-          Browse Schedule.az
+          {t("Browse Schedule.az")}
         </Link>
-        <p className="flex items-center justify-center gap-2 text-xs font-semibold tracking-[0.2em] text-primary uppercase sm:text-sm">
+        <p className="flex items-center justify-center gap-2 eyebrow text-primary">
           <StoreIcon className="size-4" />
-          Business studio
+          {t("Business studio")}
         </p>
       </div>
       <div className="flex items-center gap-4">
@@ -34,8 +36,8 @@ export function StudioIntro({
           </AvatarFallback>
         </Avatar>
         <div className="min-w-0">
-          <h1 className="truncate font-heading text-2xl font-medium tracking-tight sm:text-3xl">{storeName}</h1>
-          <p className="text-muted-foreground">{roleLabel}</p>
+          <h1 className="truncate font-serif text-2xl font-semibold tracking-tight sm:text-3xl">{storeName}</h1>
+          <p className="text-muted-foreground">{t(roleLabel)}</p>
         </div>
       </div>
     </div>

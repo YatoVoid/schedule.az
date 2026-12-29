@@ -3,7 +3,16 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireUser, getCurrentUser } from "@/lib/auth";
-import { getSlotsForMemberService, getAvailableDaysInRange } from "@/lib/booking-slots";
+import {
+  ANY_STAFF,
+  getAvailableDaysInRange,
+  getBookableMemberIds,
+  getSlotsForMemberService,
+  getSlotsForMembers,
+  isBookableDate,
+  withStoreCalendarLock,
+} from "@/lib/booking-slots";
+import { notifyBooking } from "@/lib/notify";
 import { reviewSchema } from "@/lib/validation";
 import type { ActionResult } from "@/app/login/actions";
 import { TERMS_VERSION } from "@/lib/terms";
@@ -12,16 +21,29 @@ import { logSecurityEvent } from "@/lib/security-log";
 const MAX_PENDING_BOOKINGS_PER_USER = 3;
 const MAX_BOOKINGS_PER_USER_PER_DAY = 10;
 
+// The service decides which business is being asked about; a staff id from
+// any other business resolves to nobody.
+async function bookingTargets(storeMemberId: string, serviceId: string) {
+  const service = await prisma.service.findFirst({ where: { id: serviceId, active: true, archived: false } });
+  if (!service) return null;
+  if (storeMemberId === ANY_STAFF) return { service, memberIds: await getBookableMemberIds(service.storeId) };
+  const member = await prisma.storeMember.findFirst({
+    where: { id: storeMemberId, storeId: service.storeId, active: true },
+    select: { id: true },
+  });
+  return member ? { service, memberIds: [member.id] } : null;
+}
+
 export async function getAvailableDatesAction(
   storeMemberId: string,
   serviceId: string,
   fromIso: string,
   toIso: string,
 ): Promise<{ ok: true; dates: string[] } | { ok: false; error: string }> {
-  const service = await prisma.service.findUnique({ where: { id: serviceId } });
-  if (!service) return { ok: false, error: "Service not found" };
+  const target = await bookingTargets(storeMemberId, serviceId);
+  if (!target) return { ok: false, error: "That option is no longer available" };
 
-  const dates = await getAvailableDaysInRange(storeMemberId, service.durationMin, fromIso, toIso);
+  const dates = await getAvailableDaysInRange(target.memberIds, target.service.durationMin, fromIso, toIso);
   return { ok: true, dates };
 }
 
@@ -30,10 +52,11 @@ export async function getAvailableSlotsAction(
   serviceId: string,
   dateIso: string,
 ): Promise<{ ok: true; slots: number[] } | { ok: false; error: string }> {
-  const service = await prisma.service.findUnique({ where: { id: serviceId } });
-  if (!service) return { ok: false, error: "Service not found" };
+  const target = await bookingTargets(storeMemberId, serviceId);
+  if (!target) return { ok: false, error: "That option is no longer available" };
+  if (!isBookableDate(dateIso)) return { ok: true, slots: [] };
 
-  const slots = await getSlotsForMemberService(storeMemberId, service.durationMin, dateIso);
+  const slots = await getSlotsForMembers(target.memberIds, target.service.durationMin, dateIso);
   return { ok: true, slots };
 }
 
@@ -64,7 +87,7 @@ export async function createBookingAction(
   dateIso: string,
   startMinute: number,
   acceptTerms = false,
-): Promise<ActionResult & { bookingId?: string; startAt?: string; endAt?: string }> {
+): Promise<ActionResult & { bookingId?: string; startAt?: string; endAt?: string; staffName?: string | null }> {
   const user = await requireUser();
 
   // Accounts that signed in before the current Terms version agree here
@@ -77,7 +100,7 @@ export async function createBookingAction(
     });
   }
 
-  // Booking requests notify staff and, once accepted, send a paid SMS, so
+  // Booking requests notify staff and, once accepted, send a paid message, so
   // one account can't flood a business or the message budget.
   const [waiting, createdToday] = await Promise.all([
     prisma.booking.count({ where: { userId: user.id, status: "PENDING_CONFIRMATION" } }),
@@ -87,7 +110,7 @@ export async function createBookingAction(
     await logSecurityEvent("BOOKING_LIMIT_HIT", { userId: user.id, detail: `pending=${waiting}` });
     return {
       ok: false,
-      error: `You have ${waiting} bookings waiting for a business to confirm. Wait for a reply before booking more.`,
+      error: "You have too many bookings waiting for a business to confirm. Wait for a reply before booking more.",
     };
   }
   if (createdToday >= MAX_BOOKINGS_PER_USER_PER_DAY) {
@@ -98,38 +121,78 @@ export async function createBookingAction(
   const store = await prisma.store.findUnique({ where: { slug: storeSlug } });
   if (!store) return { ok: false, error: "Business not found" };
 
-  const [service, storeMember] = await Promise.all([
-    prisma.service.findFirst({ where: { id: serviceId, storeId: store.id, active: true } }),
-    prisma.storeMember.findFirst({ where: { id: storeMemberId, storeId: store.id } }),
-  ]);
-  if (!service || !storeMember) return { ok: false, error: "That option is no longer available" };
-
-  // Re-check the slot is still free server-side, closes the obvious race
-  // where two people grab the same slot in the gap between "load slots" and
-  // "confirm booking."
-  const stillAvailable = (await getSlotsForMemberService(storeMemberId, service.durationMin, dateIso)).includes(
-    startMinute,
-  );
-  if (!stillAvailable) return { ok: false, error: "That time was just taken, pick another" };
+  const target = await bookingTargets(storeMemberId, serviceId);
+  if (!target || target.service.storeId !== store.id) {
+    return { ok: false, error: "That option is no longer available" };
+  }
+  const { service } = target;
+  if (!isBookableDate(dateIso) || !Number.isInteger(startMinute)) {
+    return { ok: false, error: "Pick a date and time" };
+  }
 
   const startAt = new Date(`${dateIso}T00:00:00.000Z`);
   startAt.setUTCMinutes(startMinute);
   const endAt = new Date(startAt.getTime() + service.durationMin * 60_000);
 
-  const booking = await prisma.booking.create({
-    data: {
-      storeId: store.id,
-      serviceId: service.id,
-      storeMemberId: storeMember.id,
-      userId: user.id,
-      startAt,
-      endAt,
-      status: "PENDING_CONFIRMATION",
-    },
+  // The free-time check and the insert happen under one lock.
+  const result = await withStoreCalendarLock(store.id, async (tx) => {
+    const clash = await tx.booking.findFirst({
+      where: {
+        userId: user.id,
+        status: { in: ["PENDING_CONFIRMATION", "CONFIRMED"] },
+        startAt: { lt: endAt },
+        endAt: { gt: startAt },
+      },
+      select: { id: true },
+    });
+    if (clash) return { error: "You already have a booking at that time" };
+
+    const free: string[] = [];
+    for (const id of target.memberIds) {
+      const slots = await getSlotsForMemberService(id, service.durationMin, dateIso, undefined, tx);
+      if (slots.includes(startMinute)) free.push(id);
+    }
+    if (free.length === 0) return { error: "That time was just taken, pick another" };
+
+    // "Any available": give it to whoever has the lightest day.
+    const load = await tx.booking.groupBy({
+      by: ["storeMemberId"],
+      where: {
+        storeMemberId: { in: free },
+        status: { in: ["PENDING_CONFIRMATION", "CONFIRMED"] },
+        startAt: { gte: new Date(`${dateIso}T00:00:00.000Z`), lte: new Date(`${dateIso}T23:59:59.999Z`) },
+      },
+      _count: { _all: true },
+    });
+    const count = new Map(load.map((l) => [l.storeMemberId, l._count._all]));
+    const chosen = free.sort((a, b) => (count.get(a) ?? 0) - (count.get(b) ?? 0))[0];
+
+    const booking = await tx.booking.create({
+      data: {
+        storeId: store.id,
+        serviceId: service.id,
+        storeMemberId: chosen,
+        userId: user.id,
+        startAt,
+        endAt,
+        status: "PENDING_CONFIRMATION",
+      },
+      include: { storeMember: { include: { user: { select: { name: true } } } } },
+    });
+    return { booking };
   });
+  if ("error" in result) return { ok: false, error: result.error! };
+
+  await notifyBooking(result.booking.id, "requested");
 
   revalidatePath(`/staff/${storeSlug}`);
-  return { ok: true, bookingId: booking.id, startAt: startAt.toISOString(), endAt: endAt.toISOString() };
+  return {
+    ok: true,
+    bookingId: result.booking.id,
+    startAt: startAt.toISOString(),
+    endAt: endAt.toISOString(),
+    staffName: result.booking.storeMember.user.name,
+  };
 }
 
 export async function toggleFavoriteAction(storeId: string): Promise<ActionResult & { favorited?: boolean }> {

@@ -1,17 +1,20 @@
 import Link from "next/link";
+import { getT } from "@/lib/i18n/server";
+import { LanguageSwitcher } from "@/components/language-switcher";
 
-export function SiteFooter() {
+export async function SiteFooter() {
+  const t = await getT();
   return (
-    <footer className="mt-auto px-4 pb-24 sm:pb-6">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 border-t pt-4 font-mono text-xs text-muted-foreground">
-        <span>Schedule.az</span>
-        <span className="flex items-center gap-3">
-          <Link href="/privacy" className="underline-offset-4 hover:text-foreground hover:underline">
-            Privacy
+    <footer className="mt-auto border-t px-4 sm:px-6">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4 text-sm text-muted-foreground">
+        <span className="font-serif font-semibold text-foreground">Schedule.az</span>
+        <LanguageSwitcher />
+        <span className="flex items-center gap-4">
+          <Link href="/privacy" className="py-2 hover:text-foreground">
+            {t("Privacy")}
           </Link>
-          <span aria-hidden>·</span>
-          <Link href="/terms" className="underline-offset-4 hover:text-foreground hover:underline">
-            Terms
+          <Link href="/terms" className="py-2 hover:text-foreground">
+            {t("Terms")}
           </Link>
         </span>
       </div>

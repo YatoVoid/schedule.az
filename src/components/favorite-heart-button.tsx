@@ -4,6 +4,8 @@ import { useState, useTransition } from "react";
 import { HeartIcon } from "lucide-react";
 import { toast } from "sonner";
 import { toggleFavoriteAction } from "@/app/[slug]/actions";
+import { useT } from "@/lib/i18n/client";
+import { cn } from "@/lib/utils";
 
 export function FavoriteHeartButton({
   storeId,
@@ -16,6 +18,7 @@ export function FavoriteHeartButton({
   isLoggedIn: boolean;
   className?: string;
 }) {
+  const t = useT();
   const [favorited, setFavorited] = useState(initialFavorited);
   const [isPending, startTransition] = useTransition();
 
@@ -23,13 +26,13 @@ export function FavoriteHeartButton({
     e.preventDefault();
     e.stopPropagation();
     if (!isLoggedIn) {
-      toast("Log in while booking to save favorites");
+      toast(t("Log in to save favorites"));
       return;
     }
     startTransition(async () => {
       const result = await toggleFavoriteAction(storeId);
       if (!result.ok) {
-        toast.error(result.error);
+        toast.error(t(result.error));
         return;
       }
       setFavorited(result.favorited ?? false);
@@ -41,10 +44,14 @@ export function FavoriteHeartButton({
       type="button"
       onClick={handleClick}
       disabled={isPending}
-      aria-label={favorited ? "Remove from favorites" : "Add to favorites"}
-      className={`flex size-7 items-center justify-center rounded-full bg-card/90 text-foreground transition-colors hover:bg-card disabled:opacity-50 ${className ?? ""}`}
+      aria-pressed={favorited}
+      aria-label={favorited ? t("Remove from saved") : t("Save")}
+      className={cn(
+        "flex size-10 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted disabled:opacity-50",
+        className,
+      )}
     >
-      <HeartIcon className="size-4" fill={favorited ? "var(--primary)" : "none"} stroke="var(--primary)" />
+      <HeartIcon aria-hidden className={cn("size-5", favorited && "fill-primary text-primary")} />
     </button>
   );
 }

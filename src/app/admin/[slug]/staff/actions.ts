@@ -4,41 +4,47 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireStoreAdmin } from "@/lib/auth";
 import { normalizePhone, isDevTestPhone } from "@/lib/phone";
-import { requestOtp, verifyOtp, OtpRateLimitError } from "@/lib/otp";
-import { staffInviteSchema, otpCodeSchema } from "@/lib/validation";
+import { requestOtp, verifyOtp, OtpRateLimitError, type Identifier } from "@/lib/otp";
+import { staffInviteSchema, otpCodeSchema, emailSchema } from "@/lib/validation";
 import { logSecurityEvent } from "@/lib/security-log";
+import { bakuNowLabeled } from "@/lib/baku-time";
+import { notifyBooking } from "@/lib/notify";
 import type { ActionResult } from "@/app/login/actions";
 
-function resolveStaffPhone(rawPhone: string): { phone: string } | { error: string } {
-  if (isDevTestPhone(rawPhone)) return { phone: rawPhone.trim() };
-  const parsed = staffInviteSchema.safeParse({ phone: rawPhone });
+// A team member is identified by phone, or by email while (or wherever) text
+// messages aren't an option.
+function resolveStaff(raw: string): Identifier | { error: string } {
+  if (raw.includes("@")) {
+    const parsed = emailSchema.safeParse(raw);
+    return parsed.success ? { type: "email", value: parsed.data.toLowerCase() } : { error: parsed.error.issues[0].message };
+  }
+  if (isDevTestPhone(raw)) return { type: "phone", value: raw.trim() };
+  const parsed = staffInviteSchema.safeParse({ phone: raw });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const phone = normalizePhone(parsed.data.phone);
-  if (!phone) return { error: "Enter a valid Azerbaijani phone number" };
-  return { phone };
+  return phone ? { type: "phone", value: phone } : { error: "Enter a valid Azerbaijani phone number" };
 }
 
-// Step 1: send a verification code to the phone the admin wants to add.
-// This is the same OTP machinery as login (src/lib/otp.ts): it also
-// creates the User row for a brand-new phone, so step 2 can look it up.
-// The admin never adds a phone number to their team without whoever holds
-// that phone actually reading the code back to them first.
-export async function sendStaffInviteCodeAction(slug: string, rawPhone: string): Promise<ActionResult> {
+const isDevIdentifier = (id: Identifier) => id.type === "phone" && isDevTestPhone(id.value);
+
+// Step 1: send a verification code to the person the admin wants to add.
+// Same OTP machinery as login (src/lib/otp.ts): it also creates the User row
+// for someone new, so step 2 can look it up. Nobody is added without reading
+// their code back.
+export async function sendStaffInviteCodeAction(slug: string, raw: string): Promise<ActionResult> {
   await requireStoreAdmin(slug);
 
-  const resolved = resolveStaffPhone(rawPhone);
-  if ("error" in resolved) return { ok: false, error: resolved.error };
+  const identifier = resolveStaff(raw);
+  if ("error" in identifier) return { ok: false, error: identifier.error };
 
-  if (isDevTestPhone(resolved.phone)) {
-    // Dev bypass: no real code to send, step 2 accepts "0000" directly,
-    // same convention as the login dev bypass. Still upsert the user here
-    // so step 2's verifyOtp lookup has someone to find.
-    await prisma.user.upsert({ where: { phone: resolved.phone }, update: {}, create: { phone: resolved.phone } });
+  if (isDevIdentifier(identifier)) {
+    // Dev bypass: step 2 accepts "0000" directly, same as login.
+    await prisma.user.upsert({ where: { phone: identifier.value }, update: {}, create: { phone: identifier.value } });
     return { ok: true };
   }
 
   try {
-    await requestOtp({ type: "phone", value: resolved.phone });
+    await requestOtp(identifier);
     return { ok: true };
   } catch (err) {
     if (err instanceof OtpRateLimitError) return { ok: false, error: err.message };
@@ -47,28 +53,27 @@ export async function sendStaffInviteCodeAction(slug: string, rawPhone: string):
   }
 }
 
-// Step 2: the admin enters the code back (read off the new team member's
-// phone), which is what actually creates the membership.
+// Step 2: the admin enters the code back, which creates the membership.
 export async function confirmStaffInviteAction(
   slug: string,
-  rawPhone: string,
+  raw: string,
   rawCode: string,
   role: "ADMIN" | "STAFF" = "STAFF",
 ): Promise<ActionResult> {
   const { membership } = await requireStoreAdmin(slug);
 
-  const resolved = resolveStaffPhone(rawPhone);
-  if ("error" in resolved) return { ok: false, error: resolved.error };
+  const identifier = resolveStaff(raw);
+  if ("error" in identifier) return { ok: false, error: identifier.error };
 
   let userId: string;
-  if (isDevTestPhone(resolved.phone)) {
+  if (isDevIdentifier(identifier)) {
     if (rawCode.trim() !== "0000") return { ok: false, error: "Incorrect or expired code" };
-    const user = await prisma.user.upsert({ where: { phone: resolved.phone }, update: {}, create: { phone: resolved.phone } });
+    const user = await prisma.user.upsert({ where: { phone: identifier.value }, update: {}, create: { phone: identifier.value } });
     userId = user.id;
   } else {
     const codeParsed = otpCodeSchema.safeParse(rawCode);
     if (!codeParsed.success) return { ok: false, error: codeParsed.error.issues[0].message };
-    const user = await verifyOtp({ type: "phone", value: resolved.phone }, codeParsed.data);
+    const user = await verifyOtp(identifier, codeParsed.data);
     if (!user) return { ok: false, error: "Incorrect or expired code" };
     userId = user.id;
   }
@@ -76,10 +81,14 @@ export async function confirmStaffInviteAction(
   const existing = await prisma.storeMember.findUnique({
     where: { storeId_userId: { storeId: membership.storeId, userId } },
   });
-  if (existing) return { ok: false, error: "That number is already on your team" };
+  if (existing?.active) return { ok: false, error: "That person is already on your team" };
+  if (role !== "ADMIN" && role !== "STAFF") return { ok: false, error: "Pick a role" };
 
-  await prisma.storeMember.create({
-    data: { storeId: membership.storeId, userId, role },
+  // Someone who was removed and invited again gets their old row back.
+  await prisma.storeMember.upsert({
+    where: { storeId_userId: { storeId: membership.storeId, userId } },
+    update: { active: true, role },
+    create: { storeId: membership.storeId, userId, role },
   });
   await logSecurityEvent("STAFF_ADDED", { userId: membership.userId, storeId: membership.storeId, detail: `added ${userId} as ${role}` });
 
@@ -94,10 +103,25 @@ export async function removeStaffAction(slug: string, memberId: string): Promise
     return { ok: false, error: "You can't remove yourself" };
   }
 
-  const result = await prisma.storeMember.deleteMany({
-    where: { id: memberId, storeId: membership.storeId },
+  const result = await prisma.storeMember.updateMany({
+    where: { id: memberId, storeId: membership.storeId, active: true },
+    data: { active: false, role: "STAFF" },
   });
   if (result.count === 0) return { ok: false, error: "Team member not found" };
+  // Their upcoming appointments can't happen: cancel and tell the customers.
+  const upcoming = await prisma.booking.findMany({
+    where: {
+      storeMemberId: memberId,
+      status: { in: ["PENDING_CONFIRMATION", "CONFIRMED"] },
+      startAt: { gt: bakuNowLabeled() },
+    },
+    select: { id: true },
+  });
+  await prisma.booking.updateMany({
+    where: { id: { in: upcoming.map((b) => b.id) } },
+    data: { status: "CANCELLED", clientSeenStatusAt: null },
+  });
+  for (const b of upcoming) await notifyBooking(b.id, "cancelledByBusiness");
   await logSecurityEvent("STAFF_REMOVED", { userId: membership.userId, storeId: membership.storeId, detail: `removed member ${memberId}` });
 
   revalidatePath(`/admin/${slug}/staff`);

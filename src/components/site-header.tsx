@@ -1,24 +1,20 @@
 import { Suspense } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { UserIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BusinessSwitcher } from "@/components/business-switcher";
 import { HeaderNav, type HeaderLink } from "@/components/header-nav";
+import { Logo } from "@/components/logo";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { logoutAction } from "@/app/actions";
+import { getT } from "@/lib/i18n/server";
 import type { UserMembership } from "@/lib/auth";
 
-const CONSUMER_LINKS: HeaderLink[] = [
-  { href: "/", label: "Discover" },
-  { href: "/account?tab=upcoming", label: "Bookings" },
-  { href: "/account?tab=favorites", label: "Favorites" },
-];
-
-export function SiteHeader({
+export async function SiteHeader({
   loggedIn,
   userName,
   memberships = [],
-  links = CONSUMER_LINKS,
+  links,
   scrollLinksOnMobile = false,
   currentSlug,
 }: {
@@ -32,61 +28,71 @@ export function SiteHeader({
   scrollLinksOnMobile?: boolean;
   currentSlug?: string;
 }) {
-  return (
-    <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur-sm">
-      <div className="mx-auto grid max-w-7xl grid-cols-[auto_1fr_auto] items-center gap-4 px-4 py-3 sm:px-6">
-        <Link href="/" className="flex shrink-0 items-center gap-2 text-lg font-semibold tracking-tight">
-          <Image src="/logo-mark.png" alt="" width={30} height={30} className="size-7.5" priority />
-          Schedule.az
-        </Link>
+  const t = await getT();
+  const navLinks = links ?? [
+    { href: "/?group=restaurants", label: t("Restaurants") },
+    { href: "/?group=salons", label: t("Salons") },
+    { href: "/?group=spas", label: t("Wellness") },
+    { href: "/account?tab=upcoming", label: t("Bookings") },
+  ];
 
-        <Suspense fallback={<div />}>
-          <HeaderNav links={links} className="hidden justify-center md:flex" />
+  return (
+    <header className="sticky top-0 z-40 border-b bg-background/95 pt-[env(safe-area-inset-top)] backdrop-blur-sm">
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6">
+        <Logo />
+
+        <Suspense fallback={null}>
+          <HeaderNav links={navLinks} className="ml-6 hidden lg:flex" />
         </Suspense>
 
-        <div className="flex items-center justify-end gap-2 sm:gap-3">
+        <div className="ml-auto flex items-center justify-end gap-1.5 sm:gap-3">
+          <LanguageSwitcher />
           {loggedIn ? (
             <>
               {memberships.length > 0 && (
-                <BusinessSwitcher
-                  memberships={memberships}
-                  currentSlug={currentSlug}
-                  label="Your businesses"
-                  shortLabel="Businesses"
-                />
+                <BusinessSwitcher memberships={memberships} currentSlug={currentSlug} label={t("Your businesses")} />
               )}
               <Link
                 href="/account?tab=profile"
-                className={`items-center gap-1.5 rounded-md px-2 py-2 text-sm text-foreground hover:bg-muted ${scrollLinksOnMobile ? "flex" : "hidden sm:flex"}`}
+                aria-label={t("My account")}
+                className={`h-10 items-center gap-1.5 rounded-full px-2.5 text-sm hover:bg-muted ${scrollLinksOnMobile ? "flex" : "hidden sm:flex"}`}
               >
-                <UserIcon className="size-4" />
-                <span className="sr-only max-w-32 truncate sm:not-sr-only">{userName || "My account"}</span>
+                <UserIcon aria-hidden className="size-4" />
+                <span className="hidden max-w-32 truncate xl:inline">{userName || t("My account")}</span>
               </Link>
-              <form action={logoutAction} className="hidden sm:block">
+              <form action={logoutAction} className="hidden md:block">
                 <Button type="submit" variant="ghost" size="sm" className="text-muted-foreground">
-                  Log out
+                  {t("Log out")}
                 </Button>
               </form>
             </>
           ) : (
-            <Button
-              render={<Link href="/login?next=/account" />}
-              nativeButton={false}
-              size="sm"
-              className="h-9 rounded-full px-4"
-            >
-              Log in
-            </Button>
+            <>
+              <Button
+                render={<Link href="/login?next=/account" />}
+                nativeButton={false}
+                variant="outline"
+                size="lg"
+                className="rounded-full px-4"
+              >
+                {t("Log in")}
+              </Button>
+              <Button
+                render={<Link href="/login?next=/onboarding" />}
+                nativeButton={false}
+                size="lg"
+                className="hidden rounded-full px-5 md:inline-flex"
+              >
+                {t("List your business")}
+              </Button>
+            </>
           )}
         </div>
       </div>
 
       {scrollLinksOnMobile && (
         <Suspense fallback={null}>
-          <HeaderNav
-            links={links}
-            className="overflow-x-auto px-2 pb-1 md:hidden"
-          />
+          <HeaderNav links={navLinks} className="overflow-x-auto px-2 pb-1 lg:hidden" />
         </Suspense>
       )}
     </header>

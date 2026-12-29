@@ -7,6 +7,8 @@ import { phoneSchema, otpCodeSchema, emailSchema } from "@/lib/validation";
 import { getSession } from "@/lib/session";
 import { logSecurityEvent } from "@/lib/security-log";
 import { TERMS_VERSION } from "@/lib/terms";
+import { safeNextPath } from "@/lib/safe-next";
+import { getLocale } from "@/lib/i18n/server";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 export type LoginMethod = "phone" | "email";
@@ -34,9 +36,10 @@ function resolveIdentifier(method: LoginMethod, raw: string): Identifier | { err
 // `next` and skip this membership logic entirely — a business owner is
 // allowed to also be a customer elsewhere, so membership shouldn't gate them.
 async function redirectForUser(userId: string, next?: string) {
-  if (next) return next;
+  const safe = safeNextPath(next);
+  if (safe) return safe;
   const membership = await prisma.storeMember.findFirst({
-    where: { userId },
+    where: { userId, active: true },
     include: { store: true },
   });
   if (!membership) return "/onboarding";
@@ -58,7 +61,7 @@ const TERMS_REQUIRED = "Tick the box to agree to the Terms before continuing.";
 async function recordTermsAcceptance(userId: string) {
   await prisma.user.update({
     where: { id: userId },
-    data: { termsAcceptedAt: new Date(), termsVersion: TERMS_VERSION },
+    data: { termsAcceptedAt: new Date(), termsVersion: TERMS_VERSION, locale: await getLocale() },
   });
 }
 

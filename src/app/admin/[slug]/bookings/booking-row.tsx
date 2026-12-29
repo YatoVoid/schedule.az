@@ -7,16 +7,9 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { StatusPill } from "@/components/status-pill";
-import { formatBookingTime } from "@/lib/baku-time";
+import { useT } from "@/lib/i18n/client";
+import { formatDateTime, formatPrice } from "@/lib/i18n/format";
 
-const DATE_FORMAT: Intl.DateTimeFormatOptions = {
-  weekday: "short",
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  hour: "numeric",
-  minute: "2-digit",
-};
 import { adminRespondToBookingAction, adminCompleteBookingAction } from "./actions";
 
 export type AdminBookingRow = {
@@ -41,6 +34,7 @@ export function AdminBookingRow({
   booking: AdminBookingRow;
   showActions: "respond" | "complete" | "none";
 }) {
+  const t = useT();
   const [completing, setCompleting] = useState(false);
   const [price, setPrice] = useState("");
   const [note, setNote] = useState("");
@@ -49,7 +43,7 @@ export function AdminBookingRow({
   function respond(status: "CONFIRMED" | "DECLINED") {
     startTransition(async () => {
       const result = await adminRespondToBookingAction(slug, booking.id, status, note);
-      if (!result.ok) toast.error(result.error);
+      if (!result.ok) toast.error(t(result.error));
     });
   }
 
@@ -57,11 +51,11 @@ export function AdminBookingRow({
     startTransition(async () => {
       const result = await adminCompleteBookingAction(slug, booking.id, price);
       if (!result.ok) {
-        toast.error(result.error);
+        toast.error(t(result.error));
         return;
       }
       setCompleting(false);
-      toast.success("Marked as completed");
+      toast.success(t("Marked as completed"));
     });
   }
 
@@ -71,23 +65,23 @@ export function AdminBookingRow({
         <div className="min-w-0">
           <p className="truncate text-base font-semibold">{booking.serviceName}</p>
           <p className="text-sm text-muted-foreground">
-            {booking.customerName} with {booking.staffName}
+            {booking.customerName} · {booking.staffName}
           </p>
           {booking.customerContact && (
             <p className="text-sm text-muted-foreground">{booking.customerContact}</p>
           )}
-          <p className="font-mono text-xs text-muted-foreground">{formatBookingTime(booking.startAt, DATE_FORMAT)}</p>
-          {booking.priceAzn && <p className="text-sm text-muted-foreground">Charged {booking.priceAzn} AZN</p>}
+          <p className="text-sm font-medium">{formatDateTime(t.locale, booking.startAt)}</p>
+          {booking.priceAzn && <p className="text-sm text-muted-foreground">{t("Charged {price}", { price: formatPrice(booking.priceAzn) })}</p>}
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">
           <StatusPill status={booking.status} />
-          {booking.rescheduledAt && <Badge variant="outline">Rescheduled</Badge>}
+          {booking.rescheduledAt && <Badge variant="outline">{t("Rescheduled")}</Badge>}
         </div>
       </div>
 
       {booking.note && (
         <p className="rounded-lg bg-sage-soft p-3 text-sm">
-          <span className="font-medium">Note: </span>
+          <span className="font-medium">{t("Note:")} </span>
           {booking.note}
         </p>
       )}
@@ -95,16 +89,16 @@ export function AdminBookingRow({
       {showActions === "respond" && (
         <div className="flex flex-col gap-2">
           <Textarea
-            placeholder="Message the customer (optional)"
+            placeholder={t("Message the customer (optional)")}
             value={note}
             onChange={(e) => setNote(e.target.value)}
           />
           <div className="flex gap-2">
-            <Button variant="blossom" className="h-9 flex-1" disabled={isPending} onClick={() => respond("CONFIRMED")}>
-              Accept
+            <Button className="h-11 flex-1" disabled={isPending} onClick={() => respond("CONFIRMED")}>
+              {t("Accept")}
             </Button>
-            <Button variant="outline" className="h-9 flex-1" disabled={isPending} onClick={() => respond("DECLINED")}>
-              Decline
+            <Button variant="outline" className="h-11 flex-1" disabled={isPending} onClick={() => respond("DECLINED")}>
+              {t("Decline")}
             </Button>
           </div>
         </div>
@@ -115,23 +109,23 @@ export function AdminBookingRow({
           <div className="flex flex-col gap-2">
             <Input
               inputMode="decimal"
-              placeholder="Amount charged (AZN), optional"
+              placeholder={t("Amount charged (AZN), optional")}
               value={price}
               onChange={(e) => setPrice(e.target.value)}
               className="h-10 text-sm"
             />
             <div className="flex gap-2">
               <Button size="sm" className="flex-1" disabled={isPending} onClick={complete}>
-                Confirm completed
+                {t("Confirm completed")}
               </Button>
               <Button size="sm" variant="ghost" onClick={() => setCompleting(false)}>
-                Cancel
+                {t("Cancel")}
               </Button>
             </div>
           </div>
         ) : (
           <Button size="sm" variant="outline" className="self-start" onClick={() => setCompleting(true)}>
-            Mark as completed
+            {t("Mark as completed")}
           </Button>
         ))}
     </div>

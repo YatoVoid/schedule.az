@@ -5,9 +5,12 @@ import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { TimeSelect } from "@/components/time-select";
+import { useT } from "@/lib/i18n/client";
+import { WEEKDAYS } from "@/lib/i18n/format";
 import type { ActionResult } from "@/app/login/actions";
 
-const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+// Monday first, stored as Date#getDay numbers (Sunday is 0).
+const DAYS = [1, 2, 3, 4, 5, 6, 0];
 
 type DayState = { open: boolean; startMinute: number; endMinute: number };
 
@@ -29,8 +32,9 @@ export function AvailabilityEditor({
   initial: Record<number, { startMinute: number; endMinute: number } | undefined>;
   onSave: (input: SetAvailabilityInput) => Promise<ActionResult>;
 }) {
+  const t = useT();
   const [days, setDays] = useState<DayState[]>(() =>
-    DAYS.map((_, i) => {
+    Array.from({ length: 7 }, (_, i) => {
       const existing = initial[i];
       return {
         open: !!existing,
@@ -50,16 +54,17 @@ export function AvailabilityEditor({
         startMinute: String(next.startMinute),
         endMinute: String(next.endMinute),
       });
-      if (!result.ok) toast.error(result.error);
+      if (!result.ok) toast.error(t(result.error));
     });
   }
 
   return (
     <div className="flex flex-col divide-y rounded-xl border bg-card">
-      {DAYS.map((label, i) => {
+      {DAYS.map((i) => {
         const day = days[i];
+        const label = WEEKDAYS[t.locale][i];
         return (
-          <div key={label} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div key={i} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">
               <Switch
                 id={`day-${i}`}
@@ -67,7 +72,7 @@ export function AvailabilityEditor({
                 disabled={isPending}
                 onCheckedChange={(checked) => save(i, { ...day, open: checked })}
               />
-              <Label htmlFor={`day-${i}`} className="w-24 font-medium">
+              <Label htmlFor={`day-${i}`} className="min-w-28 font-medium">
                 {label}
               </Label>
             </div>
@@ -77,7 +82,7 @@ export function AvailabilityEditor({
                   minutes={day.startMinute}
                   onChange={(startMinute) => save(i, { ...day, startMinute })}
                 />
-                <span className="text-muted-foreground">to</span>
+                <span className="text-muted-foreground">–</span>
                 <TimeSelect
                   minutes={day.endMinute}
                   onChange={(endMinute) => save(i, { ...day, endMinute })}

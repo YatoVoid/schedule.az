@@ -6,6 +6,26 @@ const ALLOWED_HOSTS = new Set([
   "maps.google.com",
 ]);
 
+function isAllowed(url: URL) {
+  return url.protocol === "https:" && ALLOWED_HOSTS.has(url.hostname);
+}
+
+// Redirects are followed one at a time so a short link can't steer the server
+// to an internal address: every hop must stay on the allowlist.
+async function followAllowedRedirects(start: URL, signal: AbortSignal): Promise<string> {
+  let url = start;
+  for (let hop = 0; hop < 5; hop++) {
+    const res = await fetch(url, { redirect: "manual", signal });
+    await res.body?.cancel();
+    const location = res.headers.get("location");
+    if (!location || res.status < 300 || res.status > 399) return url.toString();
+    url = new URL(location, url);
+    // Coordinates in the target are enough even if we won't fetch it.
+    if (!isAllowed(url)) return url.toString();
+  }
+  return url.toString();
+}
+
 export type ResolvedMapsLink =
   | { ok: true; address: string | null; latitude: number; longitude: number }
   | { ok: false; error: string };
@@ -25,17 +45,13 @@ export async function resolveGoogleMapsLink(rawUrl: string): Promise<ResolvedMap
   } catch {
     return { ok: false, error: "That doesn't look like a valid link" };
   }
-  if (url.protocol !== "https:" || !ALLOWED_HOSTS.has(url.hostname)) {
+  if (!isAllowed(url)) {
     return { ok: false, error: "Paste a Google Maps link (maps.app.goo.gl or google.com/maps)" };
   }
 
   let finalUrl: string;
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 8000);
-    const res = await fetch(url.toString(), { redirect: "follow", signal: controller.signal });
-    clearTimeout(timeout);
-    finalUrl = res.url;
+    finalUrl = await followAllowedRedirects(url, AbortSignal.timeout(8000));
   } catch {
     return { ok: false, error: "Couldn't reach that link, try again" };
   }

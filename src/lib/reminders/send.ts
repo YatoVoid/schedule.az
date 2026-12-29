@@ -7,6 +7,7 @@ import { reserveSend, SendBudgetError } from "@/lib/send-budget";
 import { pickChannel } from "@/lib/reminders/channel";
 import { renderReminder, type ReminderContext } from "@/lib/reminders/messages";
 import { unsubscribeUrl } from "@/lib/unsubscribe";
+import { DEFAULT_LOCALE, isLocale } from "@/lib/i18n/core";
 import {
   MAX_ATTEMPTS,
   MAX_MESSAGES_PER_USER_PER_DAY,
@@ -69,7 +70,7 @@ type Outcome = "sent" | "skipped" | "failed" | "deferred" | "cancelled";
 
 const reminderQuery = {
   include: {
-    user: { select: { id: true, name: true, phone: true, email: true, winbackOptOut: true } },
+    user: { select: { id: true, name: true, phone: true, email: true, winbackOptOut: true, locale: true } },
     store: {
       select: {
         name: true,
@@ -159,7 +160,7 @@ async function processReminder(row: ReminderRow, now: Date): Promise<Outcome> {
     };
   }
 
-  const message = renderReminder(ctx);
+  const message = renderReminder(ctx, isLocale(row.user.locale) ? row.user.locale : DEFAULT_LOCALE);
   try {
     await reserveSend({
       channel,

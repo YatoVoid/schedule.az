@@ -96,3 +96,8 @@ export const availabilityExceptionSchema = z
     message: "End date must be on or after the start date",
     path: ["endDate"],
   });
+
+export const bookingResponseSchema = z.object({
+  status: z.enum(["CONFIRMED", "DECLINED"]),
+  note: z.string().trim().max(500, "Keep the message under 500 characters"),
+});

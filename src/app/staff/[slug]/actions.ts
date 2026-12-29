@@ -5,6 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { requireStoreMember } from "@/lib/auth";
 import { availabilitySchema, availabilityExceptionSchema, chargedPriceSchema } from "@/lib/validation";
 import { enqueueConfirmation } from "@/lib/reminders/enqueue";
+import { notifyBooking } from "@/lib/notify";
+import { bookingResponseSchema } from "@/lib/validation";
 import type { ActionResult } from "@/app/login/actions";
 
 export async function setAvailabilityAction(
@@ -117,9 +119,13 @@ export async function respondToBookingAction(
 ): Promise<ActionResult> {
   const { membership } = await requireStoreMember(slug);
 
+  // The TypeScript types don't reach a hand-written request.
+  const parsed = bookingResponseSchema.safeParse({ status, note });
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+
   const result = await prisma.booking.updateMany({
     where: { id: bookingId, storeMemberId: membership.id, status: "PENDING_CONFIRMATION" },
-    data: { status, note: note.trim() || undefined, clientSeenStatusAt: null },
+    data: { status: parsed.data.status, note: parsed.data.note || undefined, clientSeenStatusAt: null },
   });
   if (result.count === 0) return { ok: false, error: "Booking not found or already handled" };
 
@@ -127,6 +133,8 @@ export async function respondToBookingAction(
     await enqueueConfirmation(bookingId).catch((err) =>
       console.error("[reminders] failed to queue confirmation", err),
     );
+  } else {
+    await notifyBooking(bookingId, "declined");
   }
 
   revalidatePath(`/staff/${slug}`);

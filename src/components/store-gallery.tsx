@@ -2,12 +2,14 @@
 
 import { useState } from "react";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import { useT } from "@/lib/i18n/client";
 import { useSwipeIndex } from "@/components/image-carousel";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 const GRID_TILE_COUNT = 4;
 
-export function StoreGallery({ images, guard }: { images: string[]; guard: string }) {
+export function StoreGallery({ images }: { images: string[] }) {
+  const t = useT();
   const [galleryOpen, setGalleryOpen] = useState(false);
   const { active, setActive, handlers } = useSwipeIndex(images.length);
 
@@ -20,26 +22,25 @@ export function StoreGallery({ images, guard }: { images: string[]; guard: strin
     <>
       {/* Mobile: single swipeable frame, matches the directory card's carousel. */}
       <div className="sm:hidden">
-        <Carousel images={images} guard={guard} active={active} setActive={setActive} handlers={handlers} />
+        <Carousel images={images} active={active} setActive={setActive} handlers={handlers} />
       </div>
 
       {/* sm+: one large photo beside a 2x2 grid, richer than the mobile carousel
           since there's room for it. Every tile opens the same full gallery. */}
       {images.length > 1 ? (
-        <div className="hidden gap-2 sm:grid sm:grid-cols-2 sm:grid-rows-2">
+        <div className="hidden h-[380px] gap-2 sm:grid sm:grid-cols-2 sm:grid-rows-1">
           <button
             type="button"
             onClick={() => {
               setActive(0);
               setGalleryOpen(true);
             }}
-            className="col-span-1 row-span-2 overflow-hidden rounded-md border"
-            style={{ borderColor: guard, borderWidth: 2 }}
+            className="min-h-0 overflow-hidden rounded-2xl"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={images[0]} alt="" className="h-full w-full object-cover" />
           </button>
-          <div className="col-span-1 row-span-2 grid grid-cols-2 grid-rows-2 gap-2">
+          <div className="min-h-0 grid min-h-0 grid-cols-2 grid-rows-2 gap-2">
             {gridTiles.map((src, i) => {
               const isLastVisible = i === gridTiles.length - 1 && overflowCount > 0;
               return (
@@ -50,14 +51,13 @@ export function StoreGallery({ images, guard }: { images: string[]; guard: strin
                     setActive(i + 1);
                     setGalleryOpen(true);
                   }}
-                  className="relative overflow-hidden rounded-md border"
-                  style={{ borderColor: guard, borderWidth: 2 }}
+                  className="relative overflow-hidden rounded-2xl"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={src} alt="" className="h-full w-full object-cover" />
                   {isLastVisible && (
                     <span className="absolute inset-0 flex items-center justify-center bg-foreground/50 text-sm font-medium text-background">
-                      See all photos
+                      {t("See all photos")}
                     </span>
                   )}
                 </button>
@@ -70,8 +70,7 @@ export function StoreGallery({ images, guard }: { images: string[]; guard: strin
           <button
             type="button"
             onClick={() => setGalleryOpen(true)}
-            className="aspect-4/3 w-full overflow-hidden rounded-md border"
-            style={{ borderColor: guard, borderWidth: 2 }}
+            className="aspect-[21/9] w-full overflow-hidden rounded-2xl"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={images[0]} alt="" className="h-full w-full object-cover" />
@@ -82,9 +81,9 @@ export function StoreGallery({ images, guard }: { images: string[]; guard: strin
       <Dialog open={galleryOpen} onOpenChange={setGalleryOpen}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Photos</DialogTitle>
+            <DialogTitle>{t("Photos")}</DialogTitle>
           </DialogHeader>
-          <Carousel images={images} guard={guard} active={active} setActive={setActive} handlers={handlers} tall />
+          <Carousel images={images} active={active} setActive={setActive} handlers={handlers} tall />
         </DialogContent>
       </Dialog>
     </>
@@ -93,28 +92,26 @@ export function StoreGallery({ images, guard }: { images: string[]; guard: strin
 
 function Carousel({
   images,
-  guard,
   active,
   setActive,
   handlers,
   tall,
 }: {
   images: string[];
-  guard: string;
   active: number;
   setActive: (i: number) => void;
   handlers: ReturnType<typeof useSwipeIndex>["handlers"];
   tall?: boolean;
 }) {
+  const t = useT();
   return (
     <div className="flex flex-col gap-2">
       <div
-        className={`group/carousel relative ${tall ? "aspect-square" : "aspect-4/3"} w-full touch-pan-y select-none overflow-hidden rounded-md border ${images.length > 1 ? "cursor-grab active:cursor-grabbing" : ""}`}
-        style={{ borderColor: guard, borderWidth: 2 }}
+        className={`group/carousel relative ${tall ? "aspect-square" : "aspect-4/3"} w-full touch-pan-y select-none overflow-hidden rounded-2xl bg-muted ${images.length > 1 ? "cursor-grab active:cursor-grabbing" : ""}`}
         {...handlers}
         tabIndex={0}
         role="group"
-        aria-label="Store photos"
+        aria-label={t("Photos")}
         onKeyDown={(e) => {
           if (e.key === "ArrowRight") setActive(active + 1);
           if (e.key === "ArrowLeft") setActive(active - 1);
@@ -136,7 +133,7 @@ function Carousel({
           <>
             <button
               type="button"
-              aria-label="Previous photo"
+              aria-label={t("Previous photo")}
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
@@ -148,7 +145,7 @@ function Carousel({
             </button>
             <button
               type="button"
-              aria-label="Next photo"
+              aria-label={t("Next photo")}
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
@@ -167,13 +164,13 @@ function Carousel({
             <button
               key={src}
               type="button"
-              aria-label={`Show photo ${i + 1}`}
+              aria-label={t("Show photo {n}", { n: i + 1 })}
               onClick={() => setActive(i)}
               className="flex size-6 items-center justify-center"
             >
               <span
                 className="h-1.5 w-1.5 rounded-full transition-colors"
-                style={{ background: i === active ? guard : "var(--border)" }}
+                style={{ background: i === active ? "var(--primary)" : "var(--border)" }}
               />
             </button>
           ))}

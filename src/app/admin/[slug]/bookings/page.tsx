@@ -1,5 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { requireStoreAdmin } from "@/lib/auth";
+import { bakuNowLabeled } from "@/lib/baku-time";
+import { getT } from "@/lib/i18n/server";
 import { AdminBookingRow, type AdminBookingRow as Row } from "./booking-row";
 
 const PAST_LIMIT = 15;
@@ -9,7 +11,8 @@ export default async function AdminBookingsPage({
 }: PageProps<"/admin/[slug]/bookings">) {
   const { slug } = await params;
   const { membership } = await requireStoreAdmin(slug);
-  const now = new Date();
+  const now = bakuNowLabeled();
+  const t = await getT();
 
   const [pending, confirmed, past, pastTotal] = await Promise.all([
     prisma.booking.findMany({
@@ -40,9 +43,9 @@ export default async function AdminBookingsPage({
     return {
       id: b.id,
       serviceName: b.service.name,
-      customerName: b.user.name ?? "Customer",
+      customerName: b.user.name ?? t("Customer"),
       customerContact: b.user.phone ?? b.user.email ?? null,
-      staffName: b.storeMember.user.name ?? b.storeMember.user.phone ?? "Staff",
+      staffName: b.storeMember.user.name ?? b.storeMember.user.phone ?? t("Team member"),
       startAt: b.startAt.toISOString(),
       status: b.status,
       rescheduledAt: b.rescheduledAt ? b.rescheduledAt.toISOString() : null,
@@ -56,7 +59,7 @@ export default async function AdminBookingsPage({
   if (!hasAnything) {
     return (
       <p className="rounded-xl border bg-card p-8 text-center text-sm text-muted-foreground">
-        No bookings yet. Once your public page is shared and someone books, requests will show up here.
+        {t("No bookings yet. Once your public page is shared and someone books, requests will show up here.")}
       </p>
     );
   }
@@ -64,7 +67,7 @@ export default async function AdminBookingsPage({
   return (
     <div className="flex flex-col gap-6">
       {pending.length > 0 && (
-        <Section title={`Needs a response (${pending.length})`}>
+        <Section title={`${t("Needs a response")} (${pending.length})`}>
           {pending.map((b) => (
             <AdminBookingRow key={b.id} slug={slug} booking={toRow(b)} showActions="respond" />
           ))}
@@ -72,24 +75,24 @@ export default async function AdminBookingsPage({
       )}
 
       {overdue.length > 0 && (
-        <Section title={`Needs completion (${overdue.length})`} hint="These already happened but were never marked done.">
+        <Section title={`${t("Needs completion")} (${overdue.length})`} hint={t("These already happened but were never marked done.")}>
           {overdue.map((b) => (
             <AdminBookingRow key={b.id} slug={slug} booking={toRow(b)} showActions="complete" />
           ))}
         </Section>
       )}
 
-      <Section title={`Upcoming (${upcoming.length})`}>
+      <Section title={`${t("Upcoming")} (${upcoming.length})`}>
         {upcoming.length === 0 ? (
-          <Empty>No upcoming confirmed bookings.</Empty>
+          <Empty>{t("No upcoming confirmed bookings.")}</Empty>
         ) : (
           upcoming.map((b) => <AdminBookingRow key={b.id} slug={slug} booking={toRow(b)} showActions="complete" />)
         )}
       </Section>
 
-      <Section title={`Past${pastTotal > PAST_LIMIT ? ` (last ${PAST_LIMIT} of ${pastTotal})` : ` (${pastTotal})`}`}>
+      <Section title={`${t("Past")} (${pastTotal})`}>
         {past.length === 0 ? (
-          <Empty>No past bookings yet.</Empty>
+          <Empty>{t("No past bookings.")}</Empty>
         ) : (
           past.map((b) => <AdminBookingRow key={b.id} slug={slug} booking={toRow(b)} showActions="none" />)
         )}

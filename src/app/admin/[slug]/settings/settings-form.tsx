@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { CategoryPicker } from "@/components/category-picker";
 import { AddressMapPicker, type AddressValue } from "@/components/address-map-picker";
+import { useT } from "@/lib/i18n/client";
 import { LogoUploader } from "@/components/logo-uploader";
 import { updateStoreAction } from "./actions";
 
@@ -28,6 +29,7 @@ export function SettingsForm({
     longitude: number | null;
   };
 }) {
+  const t = useT();
   const [name, setName] = useState(initial.name);
   const [category, setCategory] = useState(initial.category);
   const [addressValue, setAddressValue] = useState<AddressValue>({
@@ -51,13 +53,13 @@ export function SettingsForm({
         longitude: addressValue.longitude,
       });
       if (!result.ok) {
-        toast.error(result.error);
+        toast.error(t(result.error));
         return;
       }
       if (result.warning) {
-        toast.warning(result.warning);
+        toast.warning(t(result.warning));
       } else {
-        toast.success("Saved");
+        toast.success(t("Saved"));
       }
     });
   }
@@ -71,24 +73,24 @@ export function SettingsForm({
       }}
     >
       <div className="flex flex-col gap-2">
-        <Label>Logo</Label>
+        <Label>{t("Logo")}</Label>
         <LogoUploader slug={slug} storeName={name} initialLogoUrl={initial.logoUrl} />
       </div>
 
       <div className="flex flex-col gap-2">
-        <Label htmlFor="name">Business name</Label>
+        <Label htmlFor="name">{t("Business name")}</Label>
         <Input id="name" value={name} onChange={(e) => setName(e.target.value)} className="h-12 text-base" />
       </div>
 
       <div className="flex flex-col gap-2">
-        <Label htmlFor="category">Category</Label>
+        <Label htmlFor="category">{t("Category")}</Label>
         <CategoryPicker value={category} onChange={setCategory} />
       </div>
 
       <AddressMapPicker value={addressValue} onChange={setAddressValue} />
 
       <div className="flex flex-col gap-2">
-        <Label htmlFor="phone">Business phone (optional)</Label>
+        <Label htmlFor="phone">{t("Business phone (optional)")}</Label>
         <div className="relative">
           <PhoneIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -101,17 +103,17 @@ export function SettingsForm({
           />
         </div>
         <p className="text-xs text-muted-foreground">
-          Shown to customers, and helps tell your business apart if another one shares its name.
+          {t("Shown to customers, and helps tell your business apart if another one shares its name.")}
         </p>
       </div>
 
       <div className="flex flex-col gap-2">
-        <Label htmlFor="description">Description</Label>
+        <Label htmlFor="description">{t("Description")}</Label>
         <Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} />
       </div>
 
       <Button type="submit" size="lg" className="h-12 text-base" disabled={isPending}>
-        {isPending ? "Saving..." : "Save changes"}
+        {isPending ? t("Saving...") : t("Save changes")}
       </Button>
     </form>
   );

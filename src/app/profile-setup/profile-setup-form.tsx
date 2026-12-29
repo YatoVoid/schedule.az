@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useT } from "@/lib/i18n/client";
 import { AvatarUploader } from "@/components/avatar-uploader";
 import { checkUsernameAvailableAction, saveUsernameAction } from "./actions";
 
@@ -20,6 +21,7 @@ export function ProfileSetupForm({
   fallbackInitial: string;
 }) {
   const router = useRouter();
+  const t = useT();
   const [username, setUsername] = useState("");
   const [availability, setAvailability] = useState<Availability>("idle");
   const [checkError, setCheckError] = useState<string | null>(null);
@@ -75,7 +77,7 @@ export function ProfileSetupForm({
       <AvatarUploader initialAvatarUrl={initialAvatarUrl} fallbackInitial={fallbackInitial} />
 
       <div className="flex w-full flex-col gap-2">
-        <Label htmlFor="username">Username</Label>
+        <Label htmlFor="username">{t("Username")}</Label>
         <div className="relative">
           <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-base text-muted-foreground">
             @
@@ -85,24 +87,24 @@ export function ProfileSetupForm({
             autoComplete="off"
             autoCapitalize="off"
             spellCheck={false}
-            placeholder="username"
+            placeholder={t("username")}
             value={username}
             onChange={(e) => setUsername(e.target.value.toLowerCase())}
             className="h-12 pl-7 text-base"
           />
         </div>
         <p className="min-h-5 text-sm">
-          {availability === "checking" && <span className="text-muted-foreground">Checking...</span>}
-          {availability === "available" && <span className="text-foreground">✓ Available</span>}
-          {availability === "taken" && <span className="text-destructive">Already taken</span>}
-          {availability === "invalid" && <span className="text-destructive">{checkError}</span>}
+          {availability === "checking" && <span className="text-muted-foreground">{t("Checking...")}</span>}
+          {availability === "available" && <span className="text-foreground">✓ {t("Available")}</span>}
+          {availability === "taken" && <span className="text-destructive">{t("Already taken")}</span>}
+          {availability === "invalid" && <span className="text-destructive">{t(checkError ?? "")}</span>}
         </p>
       </div>
 
-      {submitError && <p className="text-sm text-destructive">{submitError}</p>}
+      {submitError && <p className="text-sm text-destructive">{t(submitError)}</p>}
 
       <Button type="submit" size="lg" className="h-12 w-full text-base" disabled={!canSubmit}>
-        {isPending ? "Saving..." : "Continue"}
+        {isPending ? t("Saving...") : t("Continue")}
       </Button>
     </form>
   );

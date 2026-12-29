@@ -4,7 +4,10 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/status-pill";
-import { formatBookingTime } from "@/lib/baku-time";
+import { az, enUS, ru } from "react-day-picker/locale";
+import Link from "next/link";
+import { useT } from "@/lib/i18n/client";
+import { formatDateTime } from "@/lib/i18n/format";
 import { CategoryIcon } from "@/components/category-icon";
 import { Calendar } from "@/components/ui/calendar";
 import { AddToCalendar } from "@/components/add-to-calendar";
@@ -33,15 +36,11 @@ export type AccountBooking = {
   unseen: boolean;
 };
 
-const DATE_FORMAT: Intl.DateTimeFormatOptions = {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  hour: "numeric",
-  minute: "2-digit",
-};
+const DAY_PICKER_LOCALE = { az, en: enUS, ru };
 
 export function BookingRow({ booking, canManage }: { booking: AccountBooking; canManage: boolean }) {
+  const t = useT();
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [mode, setMode] = useState<"view" | "reschedule">("view");
   const [date, setDate] = useState(new Date());
   const [slots, setSlots] = useState<number[] | null>(null);
@@ -84,10 +83,10 @@ export function BookingRow({ booking, canManage }: { booking: AccountBooking; ca
     startTransition(async () => {
       const result = await rescheduleBookingAction(booking.id, dateToIso(date), minute);
       if (!result.ok) {
-        toast.error(result.error);
+        toast.error(t(result.error));
         return;
       }
-      toast.success("Rescheduled, waiting for the business to confirm");
+      toast.success(t("Rescheduled. Waiting for the business to confirm."));
       setMode("view");
     });
   }
@@ -95,45 +94,44 @@ export function BookingRow({ booking, canManage }: { booking: AccountBooking; ca
   function handleCancel() {
     startTransition(async () => {
       const result = await cancelBookingAction(booking.id);
-      if (!result.ok) toast.error(result.error);
+      if (!result.ok) toast.error(t(result.error));
+      setConfirmingCancel(false);
     });
   }
 
   return (
     <div className={`surface p-4 sm:p-5 ${booking.unseen ? "border-primary" : ""}`}>
-      <div className="flex items-start gap-4">
+      <div className="flex items-start gap-3">
         <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sage-soft text-primary">
           <CategoryIcon category={booking.storeCategory} className="size-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
-            {booking.unseen && <span className="h-2 w-2 shrink-0 rounded-full bg-coral" />}
-            <p className="truncate text-base font-semibold">{booking.serviceName}</p>
-          </div>
-          <p className="text-sm text-muted-foreground">
-            {booking.storeName} · with {booking.staffName}
+          <p className="font-semibold break-words">{booking.serviceName}</p>
+          <p className="text-sm break-words text-muted-foreground">
+            <Link href={`/${booking.storeSlug}`} className="underline underline-offset-4">
+              {booking.storeName}
+            </Link>{" "}
+            · {booking.staffName}
           </p>
-          <p className="mt-1 font-mono text-xs text-muted-foreground">
-            {formatBookingTime(booking.startAt, DATE_FORMAT)}
-          </p>
+          <p className="mt-1 text-sm font-medium">{formatDateTime(t.locale, booking.startAt)}</p>
+          <StatusPill status={booking.status} className="mt-2" />
         </div>
-        <StatusPill status={booking.status} />
       </div>
 
       {booking.note && (
-        <p className="mt-3 rounded-lg bg-sage-soft p-3 text-sm sm:ml-15">
-          <span className="font-medium">Message from {booking.staffName}: </span>
+        <p className="mt-3 rounded-lg bg-sage-soft p-3 text-sm break-words">
+          <span className="font-medium">{t("Message from {name}:", { name: booking.staffName })} </span>
           {booking.note}
         </p>
       )}
 
       {booking.status === "CONFIRMED" && (
-        <div className="mt-3 sm:ml-15">
+        <div className="mt-3">
           <AddToCalendar
             align="start"
             bookingId={booking.id}
-            title={`${booking.serviceName} at ${booking.storeName}`}
-            description={`Booked via Schedule.az with ${booking.staffName}`}
+            title={`${booking.serviceName} · ${booking.storeName}`}
+            description={`Schedule.az · ${booking.staffName}`}
             location={booking.storeAddress}
             startAt={booking.startAt}
             endAt={booking.endAt}
@@ -142,13 +140,26 @@ export function BookingRow({ booking, canManage }: { booking: AccountBooking; ca
       )}
 
       {canManage && mode === "view" && (
-        <div className="mt-3 flex gap-2 sm:ml-15">
-          <Button variant="outline" size="sm" onClick={openReschedule}>
-            Reschedule
-          </Button>
-          <Button variant="ghost" size="sm" onClick={handleCancel} disabled={isPending}>
-            Cancel
-          </Button>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {confirmingCancel ? (
+            <>
+              <Button variant="destructive" onClick={handleCancel} disabled={isPending}>
+                {t("Yes, cancel it")}
+              </Button>
+              <Button variant="outline" onClick={() => setConfirmingCancel(false)}>
+                {t("Keep booking")}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button variant="outline" onClick={openReschedule}>
+                {t("Reschedule")}
+              </Button>
+              <Button variant="ghost" onClick={() => setConfirmingCancel(true)}>
+                {t("Cancel booking")}
+              </Button>
+            </>
+          )}
         </div>
       )}
 
@@ -156,6 +167,7 @@ export function BookingRow({ booking, canManage }: { booking: AccountBooking; ca
         <div className="mt-4 flex flex-col gap-3">
           <Calendar
             mode="single"
+            locale={DAY_PICKER_LOCALE[t.locale]}
             selected={date}
             onSelect={(d) => {
               if (!d) return;
@@ -167,23 +179,23 @@ export function BookingRow({ booking, canManage }: { booking: AccountBooking; ca
               ...(availableDates ? [(d: Date) => !availableDates.has(dateToIso(d))] : []),
             ]}
             modifiers={{ open: (d) => availableDates?.has(dateToIso(d)) ?? false }}
-            modifiersClassNames={{ open: "bg-primary/10 font-medium" }}
-            className="self-center rounded-xl border"
+            modifiersClassNames={{ open: "font-semibold text-primary" }}
+            className="self-center rounded-xl border [--cell-size:--spacing(10)] max-[360px]:[--cell-size:--spacing(8)]"
           />
           {availableDates === null ? (
-            <p className="text-center text-sm text-muted-foreground">Finding open days...</p>
+            <p className="text-center text-sm text-muted-foreground">{t("Finding open days...")}</p>
           ) : availableDates.size === 0 ? (
             <p className="text-center text-sm text-muted-foreground">
-              No openings in the next {DATE_WINDOW_DAYS} days.
+              {t("No openings in the next {n} days.", { n: DATE_WINDOW_DAYS })}
             </p>
           ) : slots === null ? (
-            <p className="text-center text-sm text-muted-foreground">Loading times...</p>
+            <p className="text-center text-sm text-muted-foreground">{t("Loading times...")}</p>
           ) : slots.length === 0 ? (
-            <p className="text-center text-sm text-muted-foreground">No times available this day.</p>
+            <p className="text-center text-sm text-muted-foreground">{t("No times available this day.")}</p>
           ) : (
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+            <div className="grid grid-cols-4 gap-2">
               {slots.map((m) => (
-                <Button key={m} variant="outline" size="sm" disabled={isPending} onClick={() => pickSlot(m)}>
+                <Button key={m} variant="outline" className="h-11 px-1" disabled={isPending} onClick={() => pickSlot(m)}>
                   {formatMinutes(m)}
                 </Button>
               ))}
@@ -191,10 +203,10 @@ export function BookingRow({ booking, canManage }: { booking: AccountBooking; ca
           )}
           <button
             type="button"
-            className="self-start text-sm text-muted-foreground underline underline-offset-4"
+            className="min-h-11 self-start text-sm text-muted-foreground underline underline-offset-4"
             onClick={() => setMode("view")}
           >
-            Cancel reschedule
+            {t("Keep the current time")}
           </button>
         </div>
       )}

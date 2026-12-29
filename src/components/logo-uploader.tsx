@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/lib/i18n/client";
 import { uploadStoreLogoAction } from "@/app/admin/[slug]/settings/actions";
 
 const MAX_LOGO_BYTES = 5 * 1024 * 1024;
@@ -17,6 +18,7 @@ export function LogoUploader({
   storeName: string;
   initialLogoUrl: string | null;
 }) {
+  const t = useT();
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(initialLogoUrl);
@@ -28,7 +30,7 @@ export function LogoUploader({
     if (!file) return;
 
     if (file.size > MAX_LOGO_BYTES) {
-      toast.error("Image must be under 5MB");
+      toast.error(t("Image must be under 5MB"));
       return;
     }
 
@@ -41,11 +43,11 @@ export function LogoUploader({
     startTransition(async () => {
       const result = await uploadStoreLogoAction(slug, formData);
       if (!result.ok) {
-        toast.error(result.error);
+        toast.error(t(result.error));
         setPreview(initialLogoUrl);
         return;
       }
-      toast.success("Logo updated");
+      toast.success(t("Logo updated"));
       router.refresh();
     });
   }
@@ -67,7 +69,7 @@ export function LogoUploader({
           <span className="text-lg font-medium text-muted-foreground">{storeName.slice(0, 2).toUpperCase()}</span>
         )}
         <span className="absolute inset-0 flex items-center justify-center bg-black/50 text-[10px] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100">
-          Change
+          {t("Change")}
         </span>
       </button>
       <div className="flex flex-col gap-1">
@@ -78,9 +80,9 @@ export function LogoUploader({
           disabled={isPending}
           onClick={() => fileInputRef.current?.click()}
         >
-          {isPending ? "Uploading..." : "Change logo"}
+          {isPending ? t("Uploading...") : t("Change logo")}
         </Button>
-        <p className="text-xs text-muted-foreground">PNG, JPEG or WebP, up to 5MB</p>
+        <p className="text-xs text-muted-foreground">{t("PNG, JPEG or WebP, up to 5MB")}</p>
       </div>
       <input
         ref={fileInputRef}

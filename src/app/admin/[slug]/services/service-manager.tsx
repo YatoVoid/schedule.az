@@ -5,9 +5,10 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { createServiceAction, deleteServiceAction, toggleServiceAction } from "./actions";
+import { useT } from "@/lib/i18n/client";
+import { formatPrice } from "@/lib/i18n/format";
 
 type ServiceRow = {
   id: string;
@@ -18,6 +19,7 @@ type ServiceRow = {
 };
 
 export function ServiceManager({ slug, services }: { slug: string; services: ServiceRow[] }) {
+  const t = useT();
   const [name, setName] = useState("");
   const [duration, setDuration] = useState("30");
   const [price, setPrice] = useState("");
@@ -27,26 +29,26 @@ export function ServiceManager({ slug, services }: { slug: string; services: Ser
     startTransition(async () => {
       const result = await createServiceAction(slug, { name, durationMin: duration, priceAzn: price });
       if (!result.ok) {
-        toast.error(result.error);
+        toast.error(t(result.error));
         return;
       }
       setName("");
       setPrice("");
-      toast.success("Service added");
+      toast.success(t("Service added"));
     });
   }
 
   function handleToggle(id: string) {
     startTransition(async () => {
       const result = await toggleServiceAction(slug, id);
-      if (!result.ok) toast.error(result.error);
+      if (!result.ok) toast.error(t(result.error));
     });
   }
 
   function handleDelete(id: string) {
     startTransition(async () => {
       const result = await deleteServiceAction(slug, id);
-      if (!result.ok) toast.error(result.error);
+      if (!result.ok) toast.error(t(result.error));
     });
   }
 
@@ -54,7 +56,7 @@ export function ServiceManager({ slug, services }: { slug: string; services: Ser
     <div className="flex flex-col gap-6">
       <Card className="border-sage-line! bg-sage! [&_[data-slot=select-trigger]]:bg-card [&_input]:bg-card">
         <CardHeader>
-          <CardTitle className="text-xl font-medium tracking-tight">Add a service</CardTitle>
+          <CardTitle className="text-xl font-medium tracking-tight">{t("Add a service")}</CardTitle>
         </CardHeader>
         <CardContent>
           <form
@@ -65,12 +67,12 @@ export function ServiceManager({ slug, services }: { slug: string; services: Ser
             }}
           >
             <div className="flex flex-col gap-2">
-              <Label htmlFor="svc-name">Name</Label>
-              <Input id="svc-name" value={name} onChange={(e) => setName(e.target.value)} className="h-12 text-base" placeholder="Men's haircut" />
+              <Label htmlFor="svc-name">{t("Name")}</Label>
+              <Input id="svc-name" value={name} onChange={(e) => setName(e.target.value)} className="h-12 text-base" placeholder={t("Men's haircut")} />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="flex flex-col gap-2">
-                <Label htmlFor="svc-duration">Duration (min)</Label>
+                <Label htmlFor="svc-duration">{t("Duration (min)")}</Label>
                 <Input
                   id="svc-duration"
                   inputMode="numeric"
@@ -80,19 +82,19 @@ export function ServiceManager({ slug, services }: { slug: string; services: Ser
                 />
               </div>
               <div className="flex flex-col gap-2">
-                <Label htmlFor="svc-price">Price (AZN)</Label>
+                <Label htmlFor="svc-price">{t("Price (AZN)")}</Label>
                 <Input
                   id="svc-price"
                   inputMode="decimal"
                   value={price}
                   onChange={(e) => setPrice(e.target.value)}
                   className="h-12 text-base"
-                  placeholder="Discussed in store"
+                  placeholder={t("Price in store")}
                 />
               </div>
             </div>
-            <Button type="submit" variant="blossom" disabled={isPending || !name.trim()} className="h-12 text-base">
-              Add service
+            <Button type="submit" disabled={isPending || !name.trim()} className="h-12 text-base">
+              {t("Add service")}
             </Button>
           </form>
         </CardContent>
@@ -100,29 +102,30 @@ export function ServiceManager({ slug, services }: { slug: string; services: Ser
 
       <div className="flex flex-col gap-3">
         {services.length === 0 && (
-          <p className="text-center text-sm text-muted-foreground">No services yet.</p>
+          <p className="text-center text-sm text-muted-foreground">{t("No services yet.")}</p>
         )}
         {services.map((service) => (
           <div
             key={service.id}
-            className="surface flex items-center justify-between gap-3 p-4"
+            className="surface flex flex-wrap items-center justify-between gap-3 p-4"
           >
             <div className="min-w-0">
               <p className="truncate text-base font-medium">{service.name}</p>
               <p className="text-sm text-muted-foreground">
-                {service.durationMin} min · {service.priceAzn ? `${service.priceAzn} AZN` : "Discussed in store"}
+                {t("{n} min", { n: service.durationMin })} · {service.priceAzn ? formatPrice(service.priceAzn) : t("Price in store")}
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              <Badge
+              <Button
                 variant={service.active ? "default" : "outline"}
-                className="cursor-pointer"
+                size="sm"
+                aria-pressed={service.active}
                 onClick={() => handleToggle(service.id)}
               >
-                {service.active ? "Active" : "Hidden"}
-              </Badge>
+                {service.active ? t("Active") : t("Hidden")}
+              </Button>
               <Button variant="ghost" size="sm" onClick={() => handleDelete(service.id)}>
-                Delete
+                {t("Delete")}
               </Button>
             </div>
           </div>

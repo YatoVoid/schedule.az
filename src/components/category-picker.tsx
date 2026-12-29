@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { BUSINESS_CATEGORIES } from "@/lib/categories";
 import { Input } from "@/components/ui/input";
+import { useT } from "@/lib/i18n/client";
 import {
   Select,
   SelectContent,
@@ -9,19 +11,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-
-export const BUSINESS_CATEGORIES = [
-  "Barbershop",
-  "Hair salon",
-  "Beauty salon",
-  "Spa",
-  "Nail studio",
-  "Massage",
-  "Tattoo studio",
-  "Gym / fitness",
-  "Tutoring",
-  "Other",
-];
 
 // value is the resolved category string the rest of the app sees, e.g.
 // "Barbershop" or a freeform "Dog grooming" typed under "Other". This
@@ -35,6 +24,7 @@ export function CategoryPicker({
   value: string;
   onChange: (next: string) => void;
 }) {
+  const t = useT();
   const [selectValue, setSelectValue] = useState(() =>
     BUSINESS_CATEGORIES.includes(value) ? value : value ? "Other" : "",
   );
@@ -60,19 +50,19 @@ export function CategoryPicker({
     <div className="flex flex-col gap-2">
       <Select value={selectValue} onValueChange={(v) => handleSelect(v ?? "")}>
         <SelectTrigger id={id} className="h-12 text-base">
-          <SelectValue placeholder="Choose a category" />
+          <SelectValue placeholder={t("Choose a category")}>{(v: string) => (v ? t(v) : t("Choose a category"))}</SelectValue>
         </SelectTrigger>
         <SelectContent>
           {BUSINESS_CATEGORIES.map((c) => (
             <SelectItem key={c} value={c}>
-              {c}
+              {t(c)}
             </SelectItem>
           ))}
         </SelectContent>
       </Select>
       {selectValue === "Other" && (
         <Input
-          placeholder="What kind of business is it?"
+          placeholder={t("What kind of business is it?")}
           value={customText}
           onChange={(e) => handleCustomChange(e.target.value)}
           className="h-12 text-base"

@@ -1,180 +1,326 @@
+import Link from "next/link";
+import {
+  ArrowRightIcon,
+  CalendarIcon,
+  ChevronDownIcon,
+  Ellipsis,
+  MapPinIcon,
+  SearchIcon,
+  StoreIcon,
+} from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser, getUserMemberships } from "@/lib/auth";
-import { storeLogoUrl } from "@/lib/logo";
 import { storeImageUrl } from "@/lib/store-images";
 import { distanceKm } from "@/lib/geo";
+import { getNextOpenings, isBookableDate, todayIso, addDaysIso, MAX_DAYS_AHEAD } from "@/lib/booking-slots";
+import { CATEGORY_GROUPS } from "@/lib/category-groups";
+import { getT } from "@/lib/i18n/server";
 import { SiteHeader } from "@/components/site-header";
-import { StoreSearchForm } from "@/components/store-search-form";
-import { DirectoryHero, OwnerBand } from "@/components/directory-hero";
-import { DirectoryView, type DirectoryStore } from "@/components/directory-view";
-import type { DirectorySort } from "@/components/directory-filters";
+import { StoreCard, type StoreCardData } from "@/components/store-card";
+import { MapDialog } from "@/components/map-dialog";
+import { NearMeButton } from "@/components/near-me-button";
+import { Button } from "@/components/ui/button";
 
-const SERVICES_PER_CARD = 3;
+const FEATURED = 8;
+const CHIP =
+  "flex h-11 shrink-0 items-center gap-2 rounded-full border bg-card px-4 text-sm font-medium shadow-sm transition-colors hover:border-primary/40 max-sm:h-[4.5rem] max-sm:w-full max-sm:min-w-0 max-sm:flex-col max-sm:justify-center max-sm:gap-1.5 max-sm:rounded-2xl max-sm:px-1 max-sm:text-center max-sm:text-[11px] max-sm:leading-tight max-sm:[&>svg]:size-5";
+const CHIP_ON = "border-primary! bg-primary! text-primary-foreground";
 
-export default async function Home({
-  searchParams,
-}: PageProps<"/">) {
+export default async function Home({ searchParams }: PageProps<"/">) {
   const params = await searchParams;
-  const q = typeof params.q === "string" ? params.q.trim() : "";
-  const autoFocusSearch = params.focus === "search";
-  const category = typeof params.category === "string" ? params.category.trim() : "";
-  const rawLat = typeof params.lat === "string" ? Number(params.lat) : NaN;
-  const rawLng = typeof params.lng === "string" ? Number(params.lng) : NaN;
-  const userLat = Number.isFinite(rawLat) ? rawLat : null;
-  const userLng = Number.isFinite(rawLng) ? rawLng : null;
-  const sort: DirectorySort =
-    params.sort === "distance" && userLat !== null && userLng !== null
-      ? "distance"
-      : params.sort === "rating"
-        ? "rating"
-        : "newest";
+  const str = (key: string) => (typeof params[key] === "string" ? (params[key] as string).trim() : "");
+  const q = str("q").slice(0, 80);
+  const category = str("category");
+  const group = CATEGORY_GROUPS.find((g) => g.key === str("group"));
+  const date = isBookableDate(str("date")) ? str("date") : "";
+  const lat = str("lat") ? Number(str("lat")) : NaN;
+  const lng = str("lng") ? Number(str("lng")) : NaN;
+  const sort = str("sort");
+  const byDistance = sort === "distance" && Number.isFinite(lat) && Number.isFinite(lng);
+  const filtering = !!(q || category || group || date || byDistance || sort === "rating");
+  const showAll = filtering || str("view") === "all";
 
-  const [currentUser, categoryRows, allStoreNames, stores] = await Promise.all([
+  const [t, currentUser, categoryRows, stores] = await Promise.all([
+    getT(),
     getCurrentUser(),
     prisma.store.findMany({ distinct: ["category"], select: { category: true }, orderBy: { category: "asc" } }),
-    // Case-insensitive collision check across every store, not just this
-    // filtered result set — two same-named businesses can be confusable
-    // even when a search happens to only surface one of them at a time.
-    prisma.store.findMany({ select: { name: true } }),
     prisma.store.findMany({
       where: {
-        ...(category ? { category } : {}),
-        ...(q
-          ? {
-              OR: [
-                { name: { contains: q, mode: "insensitive" } },
-                { category: { contains: q, mode: "insensitive" } },
-                { members: { some: { user: { name: { contains: q, mode: "insensitive" } } } } },
-              ],
-            }
-          : {}),
+        AND: [
+          category ? { category } : {},
+          group ? { OR: group.keywords.map((k) => ({ category: { contains: k, mode: "insensitive" as const } })) } : {},
+          q
+            ? {
+                OR: [
+                  { name: { contains: q, mode: "insensitive" } },
+                  { category: { contains: q, mode: "insensitive" } },
+                  { services: { some: { active: true, name: { contains: q, mode: "insensitive" } } } },
+                  { members: { some: { active: true, user: { name: { contains: q, mode: "insensitive" } } } } },
+                ],
+              }
+            : {},
+        ],
       },
       orderBy: { createdAt: "desc" },
       include: {
         images: { orderBy: { position: "asc" } },
-        services: { where: { active: true }, orderBy: { createdAt: "asc" }, take: SERVICES_PER_CARD },
+        services: { where: { active: true, archived: false }, select: { name: true, priceAzn: true } },
+        _count: { select: { bookings: { where: { status: { in: ["CONFIRMED", "COMPLETED"] } } } } },
       },
     }),
   ]);
 
-  const categories = categoryRows.map((c) => c.category);
-  const memberships = currentUser ? await getUserMemberships(currentUser.id) : [];
-
-  const nameCounts = new Map<string, number>();
-  for (const s of allStoreNames) {
-    const key = s.name.trim().toLowerCase();
-    nameCounts.set(key, (nameCounts.get(key) ?? 0) + 1);
-  }
-
-  const [favoritedStoreIds, ratingRows] = await Promise.all([
+  const ids = stores.map((s) => s.id);
+  const [memberships, openings, favorites, ratings] = await Promise.all([
+    currentUser ? getUserMemberships(currentUser.id) : [],
+    getNextOpenings(ids, date || undefined),
     currentUser
-      ? prisma.favorite
-          .findMany({
-            where: { userId: currentUser.id, storeId: { in: stores.map((s) => s.id) } },
-            select: { storeId: true },
-          })
-          .then((rows) => new Set(rows.map((f) => f.storeId)))
-      : Promise.resolve(new Set<string>()),
+      ? prisma.favorite.findMany({ where: { userId: currentUser.id, storeId: { in: ids } }, select: { storeId: true } })
+      : [],
     prisma.review.groupBy({
       by: ["storeId"],
-      where: { storeId: { in: stores.map((s) => s.id) } },
+      where: { storeId: { in: ids } },
       _avg: { rating: true },
       _count: { rating: true },
     }),
   ]);
-  const ratingByStore = new Map(ratingRows.map((r) => [r.storeId, { average: r._avg.rating!, count: r._count.rating }]));
+  const saved = new Set(favorites.map((f) => f.storeId));
+  const ratingByStore = new Map(ratings.map((r) => [r.storeId, { average: r._avg.rating!, count: r._count.rating }]));
 
-  // Stores without saved coordinates can't be placed on the distance scale,
-  // so they sort after every store that has one rather than at an arbitrary
-  // position among them. Same idea for rating: stores with no reviews yet
-  // sort after every store that has at least one, never mixed in at random.
-  const storesWithDistance = stores.map((store) => ({
-    store,
-    distance:
-      sort === "distance" && store.latitude !== null && store.longitude !== null
-        ? distanceKm(userLat as number, userLng as number, store.latitude, store.longitude)
-        : null,
-    rating: ratingByStore.get(store.id) ?? null,
-  }));
-  if (sort === "distance") {
-    storesWithDistance.sort((a, b) => {
-      if (a.distance === null && b.distance === null) return 0;
-      if (a.distance === null) return 1;
-      if (b.distance === null) return -1;
-      return a.distance - b.distance;
-    });
-  } else if (sort === "rating") {
-    storesWithDistance.sort((a, b) => {
-      if (a.rating === null && b.rating === null) return 0;
-      if (a.rating === null) return 1;
-      if (b.rating === null) return -1;
-      return b.rating.average - a.rating.average;
-    });
+  const nameCounts = new Map<string, number>();
+  for (const s of stores) {
+    const key = s.name.trim().toLowerCase();
+    nameCounts.set(key, (nameCounts.get(key) ?? 0) + 1);
   }
 
-  const directoryStores: DirectoryStore[] = storesWithDistance.map(({ store, distance, rating }) => ({
-    id: store.id,
-    slug: store.slug,
-    name: store.name,
-    category: store.category,
-    address: store.address,
-    phone: store.phone,
-    description: store.description,
-    logoUrl: storeLogoUrl(store.id, store.logoUpdatedAt),
-    images: store.images.map((img) => storeImageUrl(store.id, img)),
-    distanceKm: distance,
-    rating,
-    hasDuplicateName: (nameCounts.get(store.name.trim().toLowerCase()) ?? 0) > 1,
-    services: store.services.map((s) => ({
-      id: s.id,
-      name: s.name,
-      durationMin: s.durationMin,
-      priceAzn: s.priceAzn ? s.priceAzn.toString() : null,
-    })),
-    isFavorited: favoritedStoreIds.has(store.id),
-    latitude: store.latitude,
-    longitude: store.longitude,
-  }));
+  const cards = stores
+    // With a date picked, only places that can actually take you that day.
+    .filter((s) => !date || openings.has(s.id))
+    .map((s) => {
+      const prices = s.services.flatMap((v) => (v.priceAzn ? [v.priceAzn.toNumber()] : []));
+      const duplicate = (nameCounts.get(s.name.trim().toLowerCase()) ?? 0) > 1;
+      const card: StoreCardData = {
+        id: s.id,
+        slug: s.slug,
+        name: s.name,
+        category: s.category,
+        where: s.address || (duplicate ? s.phone || `@${s.slug}` : t("Baku")),
+        image: s.images[0] ? storeImageUrl(s.id, s.images[0]) : null,
+        fromPrice: prices.length ? Math.min(...prices) : null,
+        rating: ratingByStore.get(s.id) ?? null,
+        distanceKm: byDistance && s.latitude !== null && s.longitude !== null ? distanceKm(lat, lng, s.latitude, s.longitude) : null,
+        opening: openings.get(s.id) ?? null,
+        isFavorited: saved.has(s.id),
+      };
+      return { card, store: s };
+    });
+
+  // Stores without coordinates or reviews sort after those that have them.
+  if (byDistance) cards.sort((a, b) => (a.card.distanceKm ?? Infinity) - (b.card.distanceKm ?? Infinity));
+  else if (sort === "rating") cards.sort((a, b) => (b.card.rating?.average ?? 0) - (a.card.rating?.average ?? 0));
+  else cards.sort((a, b) => b.store._count.bookings - a.store._count.bookings);
+
+  const mapStores = cards.flatMap(({ card, store }, i) =>
+    store.latitude === null || store.longitude === null
+      ? []
+      : [
+          {
+            id: store.id,
+            slug: store.slug,
+            name: store.name,
+            category: store.category,
+            address: store.address,
+            description: store.description,
+            images: card.image ? store.images.map((img) => storeImageUrl(store.id, img)) : [],
+            rating: card.rating,
+            services: store.services.map((v) => ({ name: v.name, priceAzn: v.priceAzn?.toString() ?? null })),
+            index: i + 1,
+            latitude: store.latitude,
+            longitude: store.longitude,
+          },
+        ],
+  );
+
+  const shown = showAll ? cards : cards.slice(0, FEATURED);
+  const categories = categoryRows.map((c) => c.category);
 
   return (
     <div className="flex flex-1 flex-col">
       <SiteHeader loggedIn={!!currentUser} userName={currentUser?.name} memberships={memberships} />
 
       <main className="flex flex-1 flex-col">
-        <DirectoryHero />
+        <section className="relative isolate">
+          <div aria-hidden className="absolute inset-x-0 top-0 -z-10 h-64 sm:h-80 lg:bottom-0 lg:left-[30%] lg:h-auto">
+            {/* Photo: Zulfugar Karimov on Unsplash (Unsplash License). */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/hero-skyline.jpg" alt="" fetchPriority="high" className="size-full object-cover object-[70%_40%]" />
+            <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-background/10 lg:bg-gradient-to-r lg:via-background/25 lg:to-transparent" />
+          </div>
 
-        <section id="discover" className="scroll-mt-20 bg-sage-soft py-14 sm:py-20">
-          <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 sm:px-6">
-            <div className="flex flex-col gap-3">
-              <p className="eyebrow text-coral">
-                {directoryStores.length} {directoryStores.length === 1 ? "place" : "places"} in Baku
-              </p>
-              <h2 className="font-serif text-5xl leading-[1.05] tracking-tight sm:text-6xl">
-                Pick a place,
-                <br />
-                <em className="text-primary">then a time.</em>
-              </h2>
-            </div>
+          <div className="mx-auto max-w-7xl px-4 pt-32 pb-8 sm:px-6 sm:pt-44 lg:pt-16 lg:pb-12">
+            <h1 className="max-w-2xl font-serif text-[2.5rem] leading-[1.08] font-semibold tracking-tight sm:text-6xl lg:text-7xl">
+              {t("Make time for what matters.")}
+            </h1>
+            <p className="mt-4 max-w-md text-base text-foreground/80 sm:text-lg">
+              {t("Book trusted places in Baku in just a few clicks.")}
+            </p>
 
-            <StoreSearchForm
-              initialQuery={q}
-              initialCategory={category}
-              initialSort={sort}
-              initialLat={userLat !== null ? String(userLat) : ""}
-              initialLng={userLng !== null ? String(userLng) : ""}
-              categories={categories}
-              autoFocusSearch={autoFocusSearch}
-            />
+            <form
+              action="/#results"
+              className="mt-7 grid max-w-4xl grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-border shadow-lg shadow-primary/5 md:grid-cols-[1.6fr_0.8fr_1fr_auto]"
+            >
+              <label className="col-span-2 flex h-14 items-center gap-3 bg-card px-4 md:col-span-1">
+                <SearchIcon aria-hidden className="size-5 shrink-0" />
+                <span className="sr-only">{t("What are you looking for?")}</span>
+                <input
+                  key={str("focus")}
+                  autoFocus={str("focus") === "search"}
+                  type="search"
+                  name="q"
+                  defaultValue={q}
+                  placeholder={t("What are you looking for?")}
+                  className="h-full w-full min-w-0 bg-transparent outline-none placeholder:text-muted-foreground"
+                />
+              </label>
+              <div className="flex h-14 items-center gap-2 bg-card px-4 text-sm">
+                <MapPinIcon aria-hidden className="size-5 shrink-0" />
+                {t("Baku")}
+              </div>
+              <label className="flex h-14 min-w-0 items-center gap-2 bg-card px-3 sm:px-4">
+                <CalendarIcon aria-hidden className="size-5 shrink-0" />
+                <span className="sr-only">{t("When?")}</span>
+                <input
+                  type="date"
+                  name="date"
+                  defaultValue={date}
+                  min={todayIso()}
+                  max={addDaysIso(todayIso(), MAX_DAYS_AHEAD)}
+                  className="h-full w-full min-w-0 bg-transparent text-sm! outline-none"
+                />
+              </label>
+              {group && <input type="hidden" name="group" value={group.key} />}
+              <div className="col-span-2 bg-card p-2 md:col-span-1">
+                <Button type="submit" size="lg" className="h-10! w-full gap-2 px-6">
+                  {t("Search")}
+                  <ArrowRightIcon aria-hidden className="size-4" />
+                </Button>
+              </div>
+            </form>
 
-            <DirectoryView
-              stores={directoryStores}
-              isLoggedIn={!!currentUser}
-              emptyMessage={q || category ? "No businesses match that search." : "No businesses on Schedule.az yet."}
-            />
+            <nav aria-label={t("Categories")} className="relative mt-5 grid grid-cols-4 gap-2 sm:flex sm:flex-wrap sm:gap-2.5">
+              {CATEGORY_GROUPS.map((g) => {
+                const Icon = g.icon;
+                const on = g.key === group?.key;
+                return (
+                  <Link
+                    key={g.key}
+                    href={on ? "/#results" : `/?group=${g.key}#results`}
+                    aria-current={on ? "true" : undefined}
+                    className={`${CHIP} ${on ? CHIP_ON : ""}`}
+                  >
+                    <Icon aria-hidden className="size-4" />
+                    {t(g.label)}
+                  </Link>
+                );
+              })}
+              <details className="group sm:relative">
+                <summary className={`${CHIP} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
+                  <Ellipsis aria-hidden className="size-4" />
+                  {t("More")}
+                  <ChevronDownIcon aria-hidden className="size-3.5! transition-transform group-open:rotate-180 max-sm:hidden" />
+                </summary>
+                <div className="absolute right-0 z-20 mt-2 max-h-72 w-60 sm:right-auto sm:left-0 overflow-y-auto rounded-2xl border bg-popover p-1.5 shadow-xl">
+                  <Link href="/?sort=rating#results" className="block rounded-lg px-3 py-2.5 text-sm hover:bg-muted">
+                    {t("Best reviews")}
+                  </Link>
+                  {categories.map((c) => (
+                    <Link
+                      key={c}
+                      href={`/?category=${encodeURIComponent(c)}#results`}
+                      className="block rounded-lg px-3 py-2.5 text-sm hover:bg-muted"
+                    >
+                      {t(c)}
+                    </Link>
+                  ))}
+                </div>
+              </details>
+              <NearMeButton className={CHIP} />
+            </nav>
           </div>
         </section>
 
-        <OwnerBand />
+        <section id="results" className="mx-auto w-full max-w-7xl scroll-mt-20 px-4 py-8 sm:px-6">
+          <div className="mb-5 flex items-end justify-between gap-4">
+            <div>
+              <h2 className="font-serif text-2xl font-semibold tracking-tight sm:text-3xl">
+                {filtering ? t("Search results") : t("Popular in Baku")}
+              </h2>
+              {filtering && <p className="text-sm text-muted-foreground">{t.n(cards.length, "place")}</p>}
+            </div>
+            {(filtering || cards.length > FEATURED) && (
+              <Link
+                href={showAll ? "/#results" : "/?view=all#results"}
+                className="flex min-h-11 shrink-0 items-center gap-1.5 text-sm font-medium text-primary"
+              >
+                {filtering ? t("Clear filters") : showAll ? t("Show fewer") : t("View all")}
+                <ArrowRightIcon aria-hidden className="size-4" />
+              </Link>
+            )}
+          </div>
+
+          {shown.length === 0 ? (
+            <div className="surface flex flex-col items-center gap-3 px-6 py-12 text-center">
+              <StoreIcon aria-hidden className="size-8 text-primary" />
+              <p className="max-w-sm text-muted-foreground">
+                {filtering ? t("No businesses match that search.") : t("The first businesses are joining now.")}
+              </p>
+              <Button
+                render={<Link href={filtering ? "/#results" : "/login?next=/onboarding"} />}
+                nativeButton={false}
+                variant="outline"
+                size="lg"
+                className="rounded-full px-5"
+              >
+                {filtering ? t("Clear filters") : t("List your business")}
+              </Button>
+            </div>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {shown.map(({ card }) => (
+                <StoreCard key={card.id} store={card} isLoggedIn={!!currentUser} />
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="mx-auto grid w-full max-w-7xl gap-4 px-4 pb-10 sm:px-6 lg:grid-cols-2">
+          {mapStores.length > 0 && (
+            <div className="surface flex flex-col gap-3 p-6">
+              <h2 className="font-serif text-2xl font-semibold">{t("Discover more places")}</h2>
+              <p className="max-w-sm text-sm text-muted-foreground">
+                {t("Explore businesses across Baku and find services near you.")}
+              </p>
+              <MapDialog stores={mapStores} />
+            </div>
+          )}
+          <div className="flex flex-col gap-3 rounded-2xl bg-blossom p-6 text-blossom-foreground">
+            <h2 className="flex items-center gap-2 font-serif text-2xl font-semibold">
+              <StoreIcon aria-hidden className="size-6 text-blossom-ink" />
+              {t("Own a business?")}
+            </h2>
+            <p className="max-w-sm text-sm">{t("Start accepting bookings and grow your business with Schedule.az.")}</p>
+            <Button
+              render={<Link href="/login?next=/onboarding" />}
+              nativeButton={false}
+              variant="outline"
+              size="lg"
+              className="w-fit gap-2 rounded-full border-foreground/60 bg-transparent px-5"
+            >
+              {t("List your business")}
+              <ArrowRightIcon aria-hidden className="size-4" />
+            </Button>
+          </div>
+        </section>
       </main>
     </div>
   );

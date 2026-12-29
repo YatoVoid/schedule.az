@@ -32,7 +32,7 @@ export async function toggleServiceAction(slug: string, serviceId: string): Prom
   const { membership } = await requireStoreAdmin(slug);
 
   const service = await prisma.service.findFirst({
-    where: { id: serviceId, storeId: membership.storeId },
+    where: { id: serviceId, storeId: membership.storeId, archived: false },
   });
   if (!service) return { ok: false, error: "Service not found" };
 
@@ -44,10 +44,18 @@ export async function toggleServiceAction(slug: string, serviceId: string): Prom
 export async function deleteServiceAction(slug: string, serviceId: string): Promise<ActionResult> {
   const { membership } = await requireStoreAdmin(slug);
 
-  const result = await prisma.service.deleteMany({
+  const service = await prisma.service.findFirst({
     where: { id: serviceId, storeId: membership.storeId },
+    include: { _count: { select: { bookings: true } } },
   });
-  if (result.count === 0) return { ok: false, error: "Service not found" };
+  if (!service) return { ok: false, error: "Service not found" };
+
+  // Booking history points at the service, so a used one is only hidden.
+  if (service._count.bookings > 0) {
+    await prisma.service.update({ where: { id: service.id }, data: { active: false, archived: true } });
+  } else {
+    await prisma.service.delete({ where: { id: service.id } });
+  }
 
   revalidatePath(`/admin/${slug}/services`);
   return { ok: true };

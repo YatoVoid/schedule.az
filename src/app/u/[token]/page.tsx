@@ -4,8 +4,12 @@ import { getCurrentUser, getUserMemberships } from "@/lib/auth";
 import { verifyUnsubscribeToken } from "@/lib/unsubscribe";
 import { Button } from "@/components/ui/button";
 import { stopWinbackReminders } from "./actions";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Reminder settings", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Reminder settings"), robots: { index: false } };
+}
 
 export default async function UnsubscribePage({
   params,
@@ -21,6 +25,7 @@ export default async function UnsubscribePage({
 
   const userId = verifyUnsubscribeToken(token);
   const done = query.done === "1";
+  const t = await getT();
 
   return (
     <div className="flex min-h-full flex-col">
@@ -28,33 +33,21 @@ export default async function UnsubscribePage({
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 py-16">
         {!userId ? (
           <>
-            <h1 className="font-heading text-2xl font-medium tracking-tight">Link not valid</h1>
-            <p className="text-sm text-muted-foreground">
-              This reminder link was mistyped or is no longer good. To stop the
-              come-back reminders, open the link from a recent message.
-            </p>
+            <h1 className="font-serif text-2xl font-semibold">{t("Link not valid")}</h1>
+            <p className="text-sm text-muted-foreground">{t("This reminder link is mistyped or no longer works. Open the link from a recent message.")}</p>
           </>
         ) : done ? (
           <>
-            <h1 className="font-heading text-2xl font-medium tracking-tight">Reminders stopped</h1>
-            <p className="text-sm text-muted-foreground">
-              You won&apos;t get any more come-back reminders. Reminders about
-              appointments you book still go out as usual.
-            </p>
+            <h1 className="font-serif text-2xl font-semibold">{t("Reminders stopped")}</h1>
+            <p className="text-sm text-muted-foreground">{t("You won't get come-back reminders any more. Reminders about booked appointments still go out.")}</p>
           </>
         ) : (
           <>
-            <h1 className="font-heading text-2xl font-medium tracking-tight">
-              Stop come-back reminders
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              These are the occasional &quot;it&apos;s been a while, book again&quot;
-              messages. Reminders for appointments you have already booked are
-              separate and keep coming.
-            </p>
+            <h1 className="font-serif text-2xl font-semibold">{t("Stop come-back reminders")}</h1>
+            <p className="text-sm text-muted-foreground">{t("These are the occasional messages inviting you to book again. Appointment reminders are separate and keep coming.")}</p>
             <form action={stopWinbackReminders}>
               <input type="hidden" name="token" value={token} />
-              <Button type="submit">Stop these reminders</Button>
+              <Button type="submit" size="lg">{t("Stop these reminders")}</Button>
             </form>
           </>
         )}

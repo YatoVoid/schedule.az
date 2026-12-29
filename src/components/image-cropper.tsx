@@ -9,11 +9,12 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/lib/i18n/client";
 
 // Every gallery photo ships at the same fixed size so the homepage carousel
 // and the store detail gallery never show mismatched crops between photos.
 export const CROP_OUTPUT_WIDTH = 1200;
-export const CROP_OUTPUT_HEIGHT = 900; // 4:3, matches store-panel's aspect-4/3
+export const CROP_OUTPUT_HEIGHT = 900; // 4:3, matches the card's aspect-4/3
 
 const FRAME_ASPECT = CROP_OUTPUT_WIDTH / CROP_OUTPUT_HEIGHT;
 const MAX_ZOOM = 3;
@@ -31,6 +32,7 @@ export function ImageCropper({
   onCancel: () => void;
   onConfirm: (blob: Blob) => void;
 }) {
+  const t = useT();
   const frameRef = useRef<HTMLDivElement>(null);
   const imgElRef = useRef<HTMLImageElement>(null);
   const [imgUrl, setImgUrl] = useState<string | null>(null);
@@ -137,7 +139,7 @@ export function ImageCropper({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
-            Position photo {queuePosition} of {queueTotal}
+            {t("Position photo {n} of {total}", { n: queuePosition, total: queueTotal })}
           </DialogTitle>
         </DialogHeader>
 
@@ -179,7 +181,7 @@ export function ImageCropper({
         </div>
 
         <div className="flex items-center gap-3">
-          <span className="text-xs text-muted-foreground">Zoom</span>
+          <span className="text-xs text-muted-foreground">{t("Zoom")}</span>
           <input
             type="range"
             min={1}
@@ -190,14 +192,14 @@ export function ImageCropper({
             className="flex-1 accent-primary"
           />
         </div>
-        <p className="text-xs text-muted-foreground">Drag the photo to reposition it.</p>
+        <p className="text-xs text-muted-foreground">{t("Drag the photo to reposition it.")}</p>
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onCancel}>
-            Skip
+            {t("Skip")}
           </Button>
           <Button type="button" onClick={handleConfirm}>
-            Use this photo
+            {t("Use this photo")}
           </Button>
         </DialogFooter>
       </DialogContent>

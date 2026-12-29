@@ -9,6 +9,7 @@ import {
   uploadStoreImageAction,
 } from "@/app/admin/[slug]/settings/actions";
 import { ImageCropper } from "@/components/image-cropper";
+import { useT } from "@/lib/i18n/client";
 
 const MAX_IMAGES = 8;
 
@@ -19,6 +20,7 @@ export function GalleryUploader({
   slug: string;
   initialImages: { id: string; url: string }[];
 }) {
+  const t = useT();
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [images, setImages] = useState(initialImages);
@@ -43,12 +45,12 @@ export function GalleryUploader({
 
     const room = MAX_IMAGES - images.length;
     if (room <= 0) {
-      toast.error(`Up to ${MAX_IMAGES} photos per store`);
+      toast.error(t("Up to {n} photos", { n: MAX_IMAGES }));
       return;
     }
     const accepted = picked.slice(0, room);
     if (picked.length > accepted.length) {
-      toast.error(`Only added the first ${accepted.length} — ${MAX_IMAGES} photos max`);
+      toast.error(t("Up to {n} photos", { n: MAX_IMAGES }));
     }
     setQueue(accepted);
     setQueueTotal(accepted.length);
@@ -63,7 +65,7 @@ export function GalleryUploader({
             formData.append("file", new File([blob], "photo.jpg", { type: "image/jpeg" }));
             const result = await uploadStoreImageAction(slug, formData);
             if (!result.ok) {
-              toast.error(result.error);
+              toast.error(t(result.error));
             } else {
               router.refresh();
             }
@@ -83,7 +85,7 @@ export function GalleryUploader({
     startTransition(async () => {
       const result = await deleteStoreImageAction(slug, id);
       if (!result.ok) {
-        toast.error(result.error);
+        toast.error(t(result.error));
         router.refresh();
         return;
       }
@@ -96,7 +98,7 @@ export function GalleryUploader({
     startTransition(async () => {
       const result = await reorderStoreImagesAction(slug, next.map((img) => img.id));
       if (!result.ok) {
-        toast.error(result.error);
+        toast.error(t(result.error));
         router.refresh();
       }
     });
@@ -116,10 +118,7 @@ export function GalleryUploader({
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm text-muted-foreground">
-        These cycle on your directory card, in the order listed below. Drag a photo to reorder it. Add at
-        least 2 for the carousel to show; with fewer, your logo shows instead. Every photo is cropped to the
-        same {""}
-        4:3 frame so cards line up cleanly.
+        {t("The first photo is your card on the homepage. Drag to reorder. Photos are cropped to 4:3.")}
       </p>
 
       <div className="flex max-h-100 flex-col gap-2 overflow-y-auto pr-1">
@@ -154,14 +153,14 @@ export function GalleryUploader({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={img.url} alt="" className="h-full w-full object-cover" />
             </div>
-            <span className="flex-1 text-sm text-muted-foreground">Photo {index + 1}</span>
+            <span className="flex-1 text-sm text-muted-foreground">{t("Photo {n}", { n: index + 1 })}</span>
             <button
               type="button"
               disabled={isPending}
               onClick={() => handleDelete(img.id)}
               className="shrink-0 rounded-sm px-2.5 py-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
             >
-              Remove
+              {t("Remove")}
             </button>
           </div>
         ))}
@@ -174,7 +173,7 @@ export function GalleryUploader({
           onClick={() => fileInputRef.current?.click()}
           className="flex h-12 items-center justify-center gap-2 rounded-md border border-dashed text-sm text-muted-foreground hover:bg-muted"
         >
-          + Add photos
+          + {t("Add photos")}
         </button>
       )}
 

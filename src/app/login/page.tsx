@@ -1,62 +1,38 @@
-import Image from "next/image";
-import Link from "next/link";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LoginForm } from "./login-form";
 import { BackLink } from "@/components/back-link";
+import { Logo } from "@/components/logo";
+import { LanguageSwitcher } from "@/components/language-switcher";
+import { smsAvailable } from "@/lib/sms";
+import { safeNextPath } from "@/lib/safe-next";
+import { getT } from "@/lib/i18n/server";
 
-export default async function LoginPage({
-  searchParams,
-}: PageProps<"/login">) {
+export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const { next } = await searchParams;
-  const nextPath = typeof next === "string" ? next : undefined;
+  const t = await getT();
 
   return (
-    <main className="flex min-h-screen flex-1">
-      {/* Brand panel: desktop only, matches the sira-benchmarked split-screen
-          pattern but in our own palette and with copy that's true today
-          (real Baku categories, the business confirms each booking), not borrowed
-          marketing language. */}
-      <div className="relative hidden w-[42%] flex-col justify-between overflow-hidden bg-primary p-10 text-primary-foreground lg:flex">
-        <Link href="/" className="flex items-center gap-2">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-card p-1.5">
-            <Image src="/logo-mark.png" alt="" width={28} height={28} className="size-7" />
-          </span>
-          <span className="font-heading text-lg font-medium">Schedule.az</span>
-        </Link>
-        <div className="flex flex-col gap-2">
-          <h1 className="font-serif text-6xl leading-[1.05] tracking-tight">
-            Book your next
-            <br />
-            <em className="text-blossom">appointment in Baku.</em>
-          </h1>
-          <p className="max-w-sm text-sm text-primary-foreground/80">
-            Barbershops, salons, spas and more, confirmed by the business, no back-and-forth over WhatsApp.
-          </p>
+    <main className="flex min-h-dvh flex-1">
+      <div className="relative hidden w-[45%] overflow-hidden lg:block">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/hero-skyline.jpg" alt="" className="absolute inset-0 size-full object-cover object-[72%_50%]" />
+        <div className="absolute inset-0 bg-gradient-to-t from-primary via-primary/40 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 flex flex-col gap-3 p-10 text-primary-foreground">
+          <h2 className="font-serif text-5xl leading-[1.08] font-semibold">{t("Make time for what matters.")}</h2>
+          <p className="max-w-sm text-primary-foreground/85">{t("Book trusted places in Baku in just a few clicks.")}</p>
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col items-center justify-center bg-secondary/40 px-4 py-12">
-        <div className="w-full max-w-sm">
+      <div className="flex flex-1 flex-col px-4 py-5 sm:px-6">
+        <div className="flex items-center justify-between gap-3">
+          <Logo />
+          <LanguageSwitcher />
+        </div>
+        <div className="m-auto w-full max-w-sm py-10">
           <BackLink />
-          <Link
-            href="/"
-            className="mb-8 flex flex-col items-center gap-2 text-center text-xl font-semibold tracking-tight lg:hidden"
-          >
-            <Image src="/logo-mark.png" alt="" width={44} height={44} className="size-11" />
-            <span>
-              Schedule<span className="text-primary">.az</span>
-            </span>
-          </Link>
-          <Card className="shadow-sm">
-            <CardHeader>
-              <CardTitle className="text-xl">Sign in</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <LoginForm next={nextPath} />
-            </CardContent>
-          </Card>
+          <h1 className="mb-6 font-serif text-3xl font-semibold">{t("Sign in")}</h1>
+          <LoginForm next={safeNextPath(next) ?? undefined} smsReady={smsAvailable()} />
           <p className="mt-6 text-center text-sm text-muted-foreground">
-            Same login for business owners, staff and customers, just your phone number.
+            {t("The same sign-in works for customers, staff and business owners.")}
           </p>
         </div>
       </div>

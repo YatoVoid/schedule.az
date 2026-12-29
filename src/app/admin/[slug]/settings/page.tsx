@@ -4,6 +4,7 @@ import { storeLogoUrl } from "@/lib/logo";
 import { storeImageUrl } from "@/lib/store-images";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { GalleryUploader } from "@/components/gallery-uploader";
+import { getT } from "@/lib/i18n/server";
 import { SettingsForm } from "./settings-form";
 import { GoogleReviewForm } from "./google-review-form";
 
@@ -13,6 +14,7 @@ export default async function SettingsPage({
   const { slug } = await params;
   const { membership } = await requireStoreAdmin(slug);
   const store = membership.store;
+  const t = await getT();
   const images = await prisma.storeImage.findMany({
     where: { storeId: store.id },
     orderBy: { position: "asc" },
@@ -22,7 +24,7 @@ export default async function SettingsPage({
     <div className="flex flex-col gap-6">
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Branding</CardTitle>
+          <CardTitle className="text-lg">{t("Branding")}</CardTitle>
         </CardHeader>
         <CardContent>
           <SettingsForm
@@ -43,7 +45,7 @@ export default async function SettingsPage({
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Photos</CardTitle>
+          <CardTitle className="text-lg">{t("Photos")}</CardTitle>
         </CardHeader>
         <CardContent>
           <GalleryUploader
@@ -55,7 +57,7 @@ export default async function SettingsPage({
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Reviews</CardTitle>
+          <CardTitle className="text-lg">{t("Reviews")}</CardTitle>
         </CardHeader>
         <CardContent>
           <GoogleReviewForm slug={slug} initialUrl={store.googleReviewUrl ?? ""} />

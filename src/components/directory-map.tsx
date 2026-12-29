@@ -7,6 +7,8 @@ import Link from "next/link";
 import { ArrowRightIcon, ChevronLeftIcon, ChevronRightIcon, MapPinIcon, StarIcon } from "lucide-react";
 import "leaflet/dist/leaflet.css";
 import { categoryGuardVar } from "@/lib/category-color";
+import { useT } from "@/lib/i18n/client";
+import { formatPrice } from "@/lib/i18n/format";
 
 const BAKU_CENTER: [number, number] = [40.4093, 49.8671];
 
@@ -29,6 +31,7 @@ export type MapStore = {
 // popup content isn't part of the normal React tree lifecycle in the same
 // way, so this stays a small self-contained piece of state per marker.
 function PopupImages({ images, guard, name }: { images: string[]; guard: string; name: string }) {
+  const t = useT();
   const [active, setActive] = useState(0);
 
   if (images.length === 0) {
@@ -59,7 +62,7 @@ function PopupImages({ images, guard, name }: { images: string[]; guard: string;
         <>
           <button
             type="button"
-            aria-label="Previous photo"
+            aria-label={t("Previous photo")}
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
@@ -71,7 +74,7 @@ function PopupImages({ images, guard, name }: { images: string[]; guard: string;
           </button>
           <button
             type="button"
-            aria-label="Next photo"
+            aria-label={t("Next photo")}
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
@@ -135,15 +138,8 @@ function cheapestPrice(services: { priceAzn: string | null }[]): string | null {
   return Math.min(...priced).toString();
 }
 
-export function DirectoryMap({
-  stores,
-  activeId,
-  onHoverChange,
-}: {
-  stores: MapStore[];
-  activeId: string | null;
-  onHoverChange?: (id: string | null) => void;
-}) {
+export function DirectoryMap({ stores }: { stores: MapStore[] }) {
+  const t = useT();
   return (
     <MapContainer
       center={BAKU_CENTER}
@@ -164,11 +160,7 @@ export function DirectoryMap({
           <Marker
             key={s.id}
             position={[s.latitude, s.longitude]}
-            icon={pinIcon(guard, s.index, s.id === activeId)}
-            eventHandlers={{
-              mouseover: () => onHoverChange?.(s.id),
-              mouseout: () => onHoverChange?.(null),
-            }}
+            icon={pinIcon(guard, s.index, false)}
           >
             <Popup className="schedule-map-popup" minWidth={260} maxWidth={280}>
               <div className="flex w-64 flex-col overflow-hidden rounded-lg">
@@ -187,7 +179,7 @@ export function DirectoryMap({
                     <p className="font-heading text-sm font-medium leading-snug">{s.name}</p>
                     {fromPrice && (
                       <span className="shrink-0 rounded-sm bg-secondary px-1.5 py-0.5 font-mono text-[11px] text-secondary-foreground">
-                        from {fromPrice} AZN
+                        {t("from {price}", { price: formatPrice(fromPrice) })}
                       </span>
                     )}
                   </div>
@@ -206,7 +198,7 @@ export function DirectoryMap({
                     className="w-fit rounded-sm px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide"
                     style={{ background: `color-mix(in oklch, ${guard} 16%, var(--card))`, color: guard }}
                   >
-                    {s.category}
+                    {t(s.category)}
                   </span>
 
                   {s.address && (
@@ -230,7 +222,7 @@ export function DirectoryMap({
                     href={`/${s.slug}`}
                     className="schedule-map-popup-cta mt-1 flex items-center justify-between rounded-md bg-primary px-3 py-2 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
                   >
-                    Open business page
+                    {t("Open business page")}
                     <ArrowRightIcon className="size-3.5" />
                   </Link>
                 </div>

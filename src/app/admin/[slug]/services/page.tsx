@@ -9,7 +9,7 @@ export default async function ServicesPage({
   const { membership } = await requireStoreAdmin(slug);
 
   const services = await prisma.service.findMany({
-    where: { storeId: membership.storeId },
+    where: { storeId: membership.storeId, archived: false },
     orderBy: { createdAt: "asc" },
   });
 

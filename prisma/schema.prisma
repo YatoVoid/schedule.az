@@ -42,6 +42,8 @@ model User {
   // and which version of /terms it agreed to (TERMS_VERSION in src/lib/terms.ts).
   termsAcceptedAt DateTime?
   termsVersion    String?
+  // Language for the interface and for emails: "az", "en" or "ru".
+  locale          String?
 
   memberships StoreMember[]
   bookings    Booking[]
@@ -115,6 +117,9 @@ model StoreMember {
   storeId String
   userId  String
   role    StoreMemberRole
+  // False once removed from the team. The row stays so past bookings keep
+  // their staff member.
+  active  Boolean         @default(true)
 
   store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
   user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -137,6 +142,8 @@ model Service {
   // list a fixed price.
   priceAzn    Decimal? @db.Decimal(10, 2)
   active      Boolean  @default(true)
+  // "Deleted" by the owner but still referenced by past bookings.
+  archived    Boolean  @default(false)
   createdAt   DateTime @default(now())
 
   store    Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)

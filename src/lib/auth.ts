@@ -19,7 +19,7 @@ export async function requireUser(next?: string) {
 export async function requireStoreMember(storeSlug: string) {
   const user = await requireUser();
   const membership = await prisma.storeMember.findFirst({
-    where: { userId: user.id, store: { slug: storeSlug } },
+    where: { userId: user.id, active: true, store: { slug: storeSlug } },
     include: { store: true },
   });
   if (!membership) redirect("/onboarding");
@@ -51,7 +51,7 @@ export type UserMembership = {
 // a customer, and never gets stuck only seeing one of several affiliations.
 export async function getUserMemberships(userId: string): Promise<UserMembership[]> {
   const memberships = await prisma.storeMember.findMany({
-    where: { userId },
+    where: { userId, active: true },
     include: { store: true },
     orderBy: { store: { name: "asc" } },
   });

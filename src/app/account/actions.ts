@@ -3,7 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
-import { getSlotsForMemberService, getAvailableDaysInRange } from "@/lib/booking-slots";
+import {
+  getSlotsForMemberService,
+  getAvailableDaysInRange,
+  isBookableDate,
+  withStoreCalendarLock,
+} from "@/lib/booking-slots";
+import { notifyBooking } from "@/lib/notify";
 import type { ActionResult } from "@/app/login/actions";
 
 // Each reschedule sends the booking back to the staff queue and, once
@@ -47,6 +53,7 @@ export async function getRescheduleSlotsAction(
   });
   if (!booking) return { ok: false, error: "Booking not found" };
 
+  if (!isBookableDate(dateIso)) return { ok: true, slots: [] };
   const slots = await getSlotsForMemberService(booking.storeMemberId, booking.service.durationMin, dateIso, bookingId);
   return { ok: true, slots };
 }
@@ -73,11 +80,9 @@ export async function rescheduleBookingAction(
     return { ok: false, error: "You just changed this booking. Give it a minute before changing it again." };
   }
 
-  const stillAvailable = (
-    await getSlotsForMemberService(booking.storeMemberId, booking.service.durationMin, dateIso, bookingId)
-  ).includes(startMinute);
-  if (!stillAvailable) return { ok: false, error: "That time was just taken, pick another" };
-
+  if (!isBookableDate(dateIso) || !Number.isInteger(startMinute)) {
+    return { ok: false, error: "Pick a date and time" };
+  }
   const startAt = new Date(`${dateIso}T00:00:00.000Z`);
   startAt.setUTCMinutes(startMinute);
   const endAt = new Date(startAt.getTime() + booking.service.durationMin * 60_000);
@@ -85,16 +90,31 @@ export async function rescheduleBookingAction(
   // Moving the time means the staff member should reconfirm it, so this
   // resets to pending even if it was already confirmed. rescheduledAt lets
   // the staff queue show "moved" instead of looking like a brand new request.
-  await prisma.booking.update({
-    where: { id: booking.id },
-    data: {
-      startAt,
-      endAt,
-      status: "PENDING_CONFIRMATION",
-      rescheduledAt: new Date(),
-      rescheduleCount: { increment: 1 },
-    },
+  const moved = await withStoreCalendarLock(booking.storeId, async (tx) => {
+    const slots = await getSlotsForMemberService(
+      booking.storeMemberId,
+      booking.service.durationMin,
+      dateIso,
+      bookingId,
+      tx,
+    );
+    if (!slots.includes(startMinute)) return false;
+    // Only a still-open booking moves, even if staff changed it meanwhile.
+    const updated = await tx.booking.updateMany({
+      where: { id: booking.id, status: { in: ["PENDING_CONFIRMATION", "CONFIRMED"] } },
+      data: {
+        startAt,
+        endAt,
+        status: "PENDING_CONFIRMATION",
+        rescheduledAt: new Date(),
+        rescheduleCount: { increment: 1 },
+      },
+    });
+    return updated.count === 1;
   });
+  if (!moved) return { ok: false, error: "That time was just taken, pick another" };
+
+  await notifyBooking(booking.id, "requested");
 
   revalidatePath("/account");
   return { ok: true };
@@ -108,6 +128,8 @@ export async function cancelBookingAction(bookingId: string): Promise<ActionResu
     data: { status: "CANCELLED" },
   });
   if (result.count === 0) return { ok: false, error: "Booking not found" };
+
+  await notifyBooking(bookingId, "cancelled");
 
   revalidatePath("/account");
   return { ok: true };

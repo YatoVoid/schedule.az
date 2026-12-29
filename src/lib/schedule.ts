@@ -1,3 +1,5 @@
+import { bakuNowLabeled } from "@/lib/baku-time";
+
 // A whole-day exception (see prisma schema) has no hours of its own, so a
 // FREE exception on an otherwise-closed day falls back to this default
 // working range. Matches the default AvailabilityEditor pre-fills when a
@@ -70,10 +72,13 @@ export function computeAvailableSlots(params: {
   const range = getOpenRange(params.dateIso, params.dayOfWeek, params.weeklyHours, params.exceptions);
   if (!range) return [];
 
-  const now = params.now ?? new Date();
-  const nowIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-  const isToday = nowIso === params.dateIso;
-  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  // Booking times are Baku wall-clock, so "today" and "already passed" are
+  // judged on Baku's clock whatever timezone the server runs in.
+  const now = bakuNowLabeled(params.now);
+  const todayIso = now.toISOString().slice(0, 10);
+  if (params.dateIso < todayIso) return [];
+  const isToday = todayIso === params.dateIso;
+  const nowMinutes = now.getUTCHours() * 60 + now.getUTCMinutes();
 
   const slots: number[] = [];
   for (let start = range.startMinute; start + params.serviceDurationMin <= range.endMinute; start += SLOT_STEP_MINUTES) {
@@ -90,11 +95,7 @@ export function dateToIso(d: Date) {
 }
 
 export function formatMinutes(minutes: number): string {
-  const hour24 = Math.floor(minutes / 60);
-  const minute = minutes % 60;
-  const period = hour24 < 12 ? "AM" : "PM";
-  const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
-  return `${hour12}:${String(minute).padStart(2, "0")} ${period}`;
+  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 }
 
 export function isoToDate(s: string) {

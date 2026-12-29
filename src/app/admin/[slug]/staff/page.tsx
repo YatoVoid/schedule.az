@@ -9,7 +9,7 @@ export default async function StaffPage({
   const { membership } = await requireStoreAdmin(slug);
 
   const members = await prisma.storeMember.findMany({
-    where: { storeId: membership.storeId },
+    where: { storeId: membership.storeId, active: true },
     include: { user: true },
     orderBy: { role: "asc" },
   });
@@ -20,7 +20,7 @@ export default async function StaffPage({
       currentMemberId={membership.id}
       members={members.map((m) => ({
         id: m.id,
-        phone: m.user.phone,
+        phone: m.user.phone ?? m.user.email,
         name: m.user.name,
         role: m.role,
       }))}

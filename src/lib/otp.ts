@@ -5,6 +5,7 @@ import { emailProvider } from "@/lib/email";
 import { logSecurityEvent } from "@/lib/security-log";
 import { reserveSend, SendBudgetError } from "@/lib/send-budget";
 import { getClientIp } from "@/lib/client-ip";
+import { getT } from "@/lib/i18n/server";
 
 const OTP_TTL_MINUTES = 10;
 const OTP_WINDOW_MINUTES = 10;
@@ -104,13 +105,14 @@ export async function requestOtp(identifier: Identifier) {
     },
   });
 
+  const t = await getT();
   if (identifier.type === "phone") {
-    await smsProvider.send(identifier.value, `Schedule.az təsdiq kodunuz: ${code}`);
+    await smsProvider.send(identifier.value, t("Schedule.az verification code: {code}", { code }));
   } else {
     await emailProvider.send(
       identifier.value,
-      "Your Schedule.az verification code",
-      `Your verification code is ${code}. It expires in ${OTP_TTL_MINUTES} minutes.`,
+      t("Your Schedule.az verification code"),
+      t("Your verification code is {code}. It expires in {minutes} minutes.", { code, minutes: OTP_TTL_MINUTES }),
     );
   }
 
@@ -137,21 +139,27 @@ export async function verifyOtp(identifier: Identifier, code: string) {
   });
   if (!candidate) return null;
 
-  if (candidate.attempts >= OTP_MAX_VERIFY_ATTEMPTS) {
+  // Count the guess before comparing, in one statement, so parallel requests
+  // can't all read "under the limit" and each get a try.
+  const counted = await prisma.otpCode.updateMany({
+    where: { id: candidate.id, consumedAt: null, attempts: { lt: OTP_MAX_VERIFY_ATTEMPTS } },
+    data: { attempts: { increment: 1 } },
+  });
+  if (counted.count === 0) {
     await logSecurityEvent("OTP_LOCKED", { userId: user.id });
     return null;
   }
 
   if (candidate.codeHash !== hashCode(code)) {
-    await prisma.otpCode.update({ where: { id: candidate.id }, data: { attempts: { increment: 1 } } });
     await logSecurityEvent("OTP_VERIFY_FAILED", { userId: user.id });
     return null;
   }
 
-  await prisma.otpCode.update({
-    where: { id: candidate.id },
+  const consumed = await prisma.otpCode.updateMany({
+    where: { id: candidate.id, consumedAt: null },
     data: { consumedAt: new Date() },
   });
+  if (consumed.count === 0) return null;
 
   return user;
 }

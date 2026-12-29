@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { removeFavoriteAction } from "./actions";
+import { useT } from "@/lib/i18n/client";
 
 export function FavoriteRow({
   storeId,
@@ -20,12 +21,13 @@ export function FavoriteRow({
   category: string;
   logoUrl: string | null;
 }) {
+  const t = useT();
   const [isPending, startTransition] = useTransition();
 
   function handleRemove() {
     startTransition(async () => {
       const result = await removeFavoriteAction(storeId);
-      if (!result.ok) toast.error(result.error);
+      if (!result.ok) toast.error(t(result.error));
     });
   }
 
@@ -38,11 +40,11 @@ export function FavoriteRow({
         </Avatar>
         <div className="min-w-0">
           <p className="truncate text-base font-semibold">{name}</p>
-          <p className="text-sm text-muted-foreground">{category}</p>
+          <p className="text-sm text-muted-foreground">{t(category)}</p>
         </div>
       </Link>
       <Button variant="ghost" size="sm" onClick={handleRemove} disabled={isPending}>
-        Remove
+        {t("Remove")}
       </Button>
     </div>
   );

@@ -28,6 +28,6 @@ export function formatBookingTime(appDate: Date | string, options: Intl.DateTime
 }
 
 // Today's date in Baku, in the same UTC-labeled convention as Booking.startAt.
-export function bakuNowLabeled(): Date {
-  return new Date(Date.now() + AZT_OFFSET_MS);
+export function bakuNowLabeled(now: Date = new Date()): Date {
+  return new Date(now.getTime() + AZT_OFFSET_MS);
 }
