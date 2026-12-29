@@ -10,11 +10,16 @@ function slugify(name: string) {
     .replace(/^-+|-+$/g, "");
 }
 
+// Top-level routes: a store with one of these slugs would have no reachable page.
+const RESERVED = new Set([
+  "account", "admin", "api", "login", "onboarding", "privacy", "profile-setup", "staff", "terms", "u",
+]);
+
 export async function generateUniqueStoreSlug(name: string) {
   const base = slugify(name) || "store";
   let slug = base;
   let suffix = 1;
-  while (await prisma.store.findUnique({ where: { slug } })) {
+  while (RESERVED.has(slug) || (await prisma.store.findUnique({ where: { slug } }))) {
     suffix += 1;
     slug = `${base}-${suffix}`;
   }

@@ -9,7 +9,7 @@ async function main() {
   let capturedCode = "";
   const originalLog = console.log;
   console.log = (msg: string) => {
-    const match = /verification code is (\d{6})/.exec(msg);
+    const match = /\b(\d{6})\b/.exec(msg);
     if (match) capturedCode = match[1];
     originalLog(msg);
   };

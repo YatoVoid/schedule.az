@@ -250,7 +250,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         </section>
 
         <section id="results" className="mx-auto w-full max-w-7xl scroll-mt-20 px-4 py-8 sm:px-6">
-          <div className="mb-5 flex items-end justify-between gap-4">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
             <div>
               <h2 className="font-serif text-2xl font-semibold tracking-tight sm:text-3xl">
                 {filtering ? t("Search results") : t("Popular in Baku")}

@@ -42,11 +42,11 @@ export async function SiteHeader({
         <Logo />
 
         <Suspense fallback={null}>
-          <HeaderNav links={navLinks} className="ml-6 hidden lg:flex" />
+          <HeaderNav links={navLinks} className="ml-6 hidden xl:flex" />
         </Suspense>
 
         <div className="ml-auto flex items-center justify-end gap-1.5 sm:gap-3">
-          <LanguageSwitcher />
+          <LanguageSwitcher className={memberships.length ? "max-sm:hidden" : undefined} />
           {loggedIn ? (
             <>
               {memberships.length > 0 && (

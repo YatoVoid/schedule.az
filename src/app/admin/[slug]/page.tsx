@@ -148,7 +148,7 @@ export default async function AdminOverviewPage({ params }: PageProps<"/admin/[s
 
       <section className="flex flex-col gap-3">
         <h2 className="font-serif text-xl font-semibold">{t("This month")}</h2>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <div className="surface p-4">
             <p className="text-xl font-semibold sm:text-2xl">{completed.length}</p>
             <p className="text-sm break-words text-muted-foreground">{t("Completed bookings")}</p>
@@ -157,7 +157,7 @@ export default async function AdminOverviewPage({ params }: PageProps<"/admin/[s
             <p className="text-xl font-semibold sm:text-2xl">{formatPrice(Math.round(revenue))}</p>
             <p className="text-sm break-words text-muted-foreground">{t("Revenue charged")}</p>
           </div>
-          <Link href={`/admin/${slug}/reviews`} className="surface p-4 hover:border-primary/40">
+          <Link href={`/admin/${slug}/reviews`} className="surface p-4 hover:border-primary/40 max-sm:col-span-2">
             <p className="flex items-center gap-1 text-xl font-semibold sm:text-2xl">
               <StarIcon aria-hidden className="size-4 fill-[#d98c1f] text-[#d98c1f]" />
               {rating._count.rating > 0 ? rating._avg.rating!.toFixed(1) : "—"}

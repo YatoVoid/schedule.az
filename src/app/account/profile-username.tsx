@@ -68,7 +68,7 @@ export function ProfileUsername({ initialUsername }: { initialUsername: string |
   return (
     <div className="flex flex-wrap items-center gap-2">
       <p className="text-sm text-muted-foreground">{savedUsername ? `@${savedUsername}` : t("No username set")}</p>
-      <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>
+      <Button size="sm" variant="ghost" className="h-auto min-h-9 py-1 text-left whitespace-normal" onClick={() => setEditing(true)}>
         {savedUsername ? t("Change username") : t("Add a username")}
       </Button>
     </div>

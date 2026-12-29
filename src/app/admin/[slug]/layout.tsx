@@ -18,7 +18,7 @@ export default async function AdminLayout({
     { href: `/admin/${slug}`, label: t("Overview") },
     { href: `/admin/${slug}/bookings`, label: t("Bookings") },
     { href: `/admin/${slug}/services`, label: t("Services") },
-    { href: `/admin/${slug}/staff`, label: t("Staff") },
+    { href: `/admin/${slug}/staff`, label: t("Team") },
     { href: `/admin/${slug}/reviews`, label: t("Reviews") },
     { href: `/admin/${slug}/settings`, label: t("Branding") },
   ];

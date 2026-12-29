@@ -32,9 +32,9 @@ export function ProfileTab({
   return (
     <div className="flex flex-col gap-5">
       <div className="grid gap-5 md:grid-cols-2">
-        <section className="panel-sage flex flex-col gap-4 p-5 sm:p-6">
+        <section className="panel-sage flex min-w-0 flex-col gap-4 p-3 sm:p-6">
           <p className="eyebrow text-primary">{t("Your profile")}</p>
-          <div className="surface flex items-center gap-4 p-4">
+          <div className="surface flex flex-wrap items-center gap-4 p-4">
             <AvatarUploader size="md" initialAvatarUrl={avatarUrl} fallbackInitial={fallbackInitial} />
             <div className="flex min-w-0 flex-col gap-1">
               <ProfileName initialName={name} identifier={identifier} />
@@ -52,7 +52,7 @@ export function ProfileTab({
           </form>
         </section>
 
-        <section className="panel-sage flex flex-col gap-4 p-5 sm:p-6">
+        <section className="panel-sage flex min-w-0 flex-col gap-4 p-3 sm:p-6">
           <p className="eyebrow text-primary">{t("Your businesses")}</p>
           {memberships.length > 0 ? (
             <div className="surface flex flex-col gap-2 p-4">

@@ -93,7 +93,7 @@ export const ru: Dictionary = {
     "Overview": "Обзор",
     "Bookings": "Записи",
     "Services": "Услуги",
-    "Staff": "Сотрудники",
+    "Staff": "Сотрудник",
     "Reviews": "Отзывы",
     "Branding": "Настройки",
     "Add at least one service": "Добавьте хотя бы одну услугу",

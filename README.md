@@ -48,6 +48,20 @@ Next.js 16 (App Router) + TypeScript, Tailwind + shadcn/ui (Base UI primitives),
 
 Booking times are stored UTC-labeled but their digits are Baku wall-clock (AZT, UTC+4, no DST); `src/lib/baku-time.ts` holds the conversion used by the calendar files and the reminder scheduler, and `formatBookingTime` shows them as Baku time whatever the viewer's timezone. The server process must run on Baku time (production's TZ is Asia/Baku): it's how the booking engine hides slots that already passed today.
 
+## Languages
+
+Azerbaijani (default), English and Russian, without a library. The English
+sentence is the key: `t("Book again")`, `t.n(count, "booking")`. Server
+actions return plain English errors and the client translates them. Add new
+strings to `src/lib/i18n/az.ts` and `ru.ts`, then run
+`npx tsx scripts/check-i18n.ts`. Legal text lives in `src/lib/legal.ts`.
+
+## Booking integrity
+
+Booking and rescheduling take a per-business database lock, so two people
+cannot get the same slot. Check it (local database only) with
+`npx tsx scripts/verify-double-booking.ts`.
+
 ## Abuse and cost limits
 
 Every SMS and email, login codes and reminders alike, is reserved through `src/lib/send-budget.ts` before it reaches a provider. Each send is recorded in `MessageSend`, so the counts survive restarts. Defaults, all overridable in `.env`:

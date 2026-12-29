@@ -75,7 +75,7 @@ export default async function AdminStaffDetailPage({
       />
 
       <Tabs defaultValue="calendar">
-        <TabsList className="mb-4 h-11! w-full justify-start overflow-x-auto">
+        <TabsList className="mb-4 h-auto! min-h-11 w-full flex-wrap justify-start">
           <TabsTrigger value="calendar">{t("Calendar")}</TabsTrigger>
           <TabsTrigger value="hours">{t("Hours")}</TabsTrigger>
           <TabsTrigger value="timeoff">{t("Time off")}</TabsTrigger>

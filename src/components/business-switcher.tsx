@@ -32,7 +32,7 @@ export async function BusinessSwitcher({
         className="flex h-10 cursor-pointer list-none items-center gap-2 rounded-full border border-sage-line bg-sage-soft px-3 text-sm font-medium whitespace-nowrap text-primary marker:content-none hover:bg-sage [&::-webkit-details-marker]:hidden"
       >
         <StoreIcon aria-hidden className="size-4" />
-        <span className="hidden sm:inline">{label}</span>
+        <span className="hidden xl:inline">{label}</span>
         <ChevronDownIcon aria-hidden className="size-3.5 transition-transform group-open:rotate-180" />
       </summary>
       <div className="absolute right-0 top-full z-30 mt-2 min-w-60 overflow-hidden rounded-xl border bg-popover p-1 text-popover-foreground shadow-lg">

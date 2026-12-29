@@ -56,7 +56,7 @@ export function ProfileName({ initialName, identifier }: { initialName: string |
   return (
     <div className="flex flex-wrap items-center gap-2">
       <p className="text-sm text-muted-foreground">{savedName ?? identifier}</p>
-      <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>
+      <Button size="sm" variant="ghost" className="h-auto min-h-9 py-1 text-left whitespace-normal" onClick={() => setEditing(true)}>
         {savedName ? t("Change name") : t("Add your name")}
       </Button>
     </div>

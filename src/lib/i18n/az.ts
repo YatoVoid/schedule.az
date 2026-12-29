@@ -391,7 +391,7 @@ export const az: Dictionary = {
     "Business": "Biznes",
     "Open dashboard": "Paneli aç",
     "Book again": "Yenidən yazıl",
-    "Schedule.az verification code: {code}": "Schedule.az təsdiq kodu: {code}",
+    "Schedule.az verification code: {code}": "Schedule.az təsdiq kodunuz: {code}",
     "Your Schedule.az verification code": "Schedule.az təsdiq kodunuz",
     "Your verification code is {code}. It expires in {minutes} minutes.": "Təsdiq kodunuz: {code}. {minutes} dəqiqə etibarlıdır.",
     "Hello {name},": "Salam, {name},",
