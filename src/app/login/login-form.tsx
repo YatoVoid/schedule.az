@@ -90,9 +90,6 @@ export function LoginForm({
                 className="h-12 pl-10 text-base"
               />
             </div>
-            {method === "phone" && !smsReady && (
-              <p className="text-sm text-coral">{t("Text message codes aren't active yet. Use email to sign in.")}</p>
-            )}
           </div>
           <TermsCheckbox id="terms" checked={acceptedTerms} onChange={setAcceptedTerms} />
         </>
@@ -132,22 +129,24 @@ export function LoginForm({
           : isPending ? t("Verifying...") : t("Verify and continue")}
       </Button>
 
-      <button
-        type="button"
-        className="min-h-11 text-sm text-muted-foreground underline underline-offset-4"
-        onClick={() => {
-          setError(null);
-          setSwapped(true);
-          setCode("");
-          if (step === "code") return setStep("identifier");
-          setMethod(method === "phone" ? "email" : "phone");
-          setIdentifier("");
-        }}
-      >
-        {step === "code"
-          ? t("Start again")
-          : method === "phone" ? t("Sign in with email instead") : t("Use a phone number instead")}
-      </button>
+      {(smsReady || step === "code") && (
+        <button
+          type="button"
+          className="min-h-11 text-sm text-muted-foreground underline underline-offset-4"
+          onClick={() => {
+            setError(null);
+            setSwapped(true);
+            setCode("");
+            if (step === "code") return setStep("identifier");
+            setMethod(method === "phone" ? "email" : "phone");
+            setIdentifier("");
+          }}
+        >
+          {step === "code"
+            ? t("Start again")
+            : method === "phone" ? t("Sign in with email instead") : t("Use a phone number instead")}
+        </button>
+      )}
     </form>
   );
 }
