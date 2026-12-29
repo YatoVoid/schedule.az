@@ -21,8 +21,8 @@ export function LanguageSwitcher({ className }: { className?: string }) {
           disabled={isPending}
           onClick={() => startTransition(() => setLocaleAction(locale))}
           className={cn(
-            "h-9 min-w-9 rounded-full px-2 text-xs font-medium uppercase transition-colors",
-            t.locale === locale ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground",
+            "h-9 min-w-9 rounded-md px-2 text-xs underline-offset-8 decoration-2 font-medium uppercase transition-colors",
+            t.locale === locale ? "font-semibold text-primary underline" : "text-muted-foreground hover:text-foreground",
           )}
         >
           {locale}

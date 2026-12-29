@@ -5,10 +5,10 @@ import type { Locale } from "@/lib/i18n/core";
 export const EMAIL = {
   ink: "#101a17",
   muted: "#5d6763",
-  primary: "#06402f",
+  primary: "#1c5038",
   ground: "#fbf9f5",
   line: "#e9e4da",
-  serif: "Georgia,'Times New Roman',serif",
+  serif: "-apple-system,'Segoe UI',Helvetica,Arial,sans-serif",
   font: "-apple-system,'Segoe UI',Helvetica,Arial,sans-serif",
 };
 

@@ -23,7 +23,7 @@ export default async function Image() {
             flexDirection: "column",
             width: "100%",
             padding: "36px 70px",
-            background: "#06402f",
+            background: "#1c5038",
             color: "#fbf9f5",
           }}
         >

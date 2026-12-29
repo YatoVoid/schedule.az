@@ -10,7 +10,7 @@
   --font-sans: var(--font-body);
   --font-mono: var(--font-body);
   --font-heading: var(--font-body);
-  --font-serif: var(--font-display);
+  --font-serif: var(--font-body);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -69,12 +69,12 @@
 :root {
   --font-body: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --background: #fbf9f5;
-  --foreground: #101a17;
+  --foreground: #1f2428;
   --card: #ffffff;
   --card-foreground: #101a17;
   --popover: #ffffff;
   --popover-foreground: #101a17;
-  --primary: #06402f;
+  --primary: #1c5038;
   --primary-foreground: #fbf9f5;
   --secondary: #f3efe8;
   --secondary-foreground: #101a17;
@@ -85,8 +85,8 @@
   --destructive: #b3261e;
   --border: #e9e4da;
   --input: #ddd7cb;
-  --ring: #06402f;
-  --chart-1: #06402f;
+  --ring: #1c5038;
+  --chart-1: #1c5038;
   --chart-2: #b7791f;
   --chart-3: #3d5a80;
   --chart-4: #7d9b76;
@@ -101,7 +101,7 @@
   --blossom-foreground: #2a1f0e;
   --blossom-ink: #a86412;
 
-  --guard-1: #06402f;
+  --guard-1: #1c5038;
   --guard-2: #9a4a2f;
   --guard-3: #3d5a80;
   --guard-4: #8a6d1d;
@@ -109,12 +109,12 @@
 
   --sidebar: #f8f5ef;
   --sidebar-foreground: #101a17;
-  --sidebar-primary: #06402f;
+  --sidebar-primary: #1c5038;
   --sidebar-primary-foreground: #fbf9f5;
   --sidebar-accent: #eaf2ec;
   --sidebar-accent-foreground: #101a17;
   --sidebar-border: #e9e4da;
-  --sidebar-ring: #06402f;
+  --sidebar-ring: #1c5038;
 }
 
 /* Small caps label above a heading or section. */

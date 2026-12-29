@@ -68,13 +68,14 @@ export async function SiteHeader({
             </>
           ) : (
             <>
+              <span aria-hidden className="hidden h-6 w-px bg-border sm:block" />
               <Button
                 render={<Link href="/login?next=/account" />}
                 nativeButton={false}
-                variant="outline"
+                variant="ghost"
                 size="lg"
                 // Below 360px the Profile tab is the way in.
-                className={`rounded-full px-3 sm:px-4 ${scrollLinksOnMobile ? "" : "max-[359px]:hidden"}`}
+                className={`px-1.5 sm:px-4 ${scrollLinksOnMobile ? "" : "max-[359px]:hidden"}`}
               >
                 {t("Log in")}
               </Button>
@@ -82,7 +83,7 @@ export async function SiteHeader({
                 render={<Link href="/login?next=/onboarding" />}
                 nativeButton={false}
                 size="lg"
-                className="hidden rounded-full px-5 md:inline-flex"
+                className="hidden rounded-lg px-4 md:inline-flex"
               >
                 {t("List your business")}
               </Button>

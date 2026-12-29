@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   ArrowRightIcon,
+  CalendarDaysIcon,
   CalendarIcon,
   ChevronDownIcon,
   Ellipsis,
@@ -150,24 +151,29 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
       <main className="flex flex-1 flex-col">
         <section className="relative isolate">
-          <div aria-hidden className="absolute inset-x-0 top-0 -z-10 h-64 sm:h-80 lg:bottom-0 lg:left-[30%] lg:h-auto">
+          <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden bg-[#3b3a3e]">
             {/* Photo: Zulfugar Karimov on Unsplash (Unsplash License). */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/hero-skyline.jpg" alt="" fetchPriority="high" className="size-full object-cover object-[70%_40%]" />
-            <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-background/10 lg:bg-gradient-to-r lg:via-background/25 lg:to-transparent" />
+            <img
+              src="/hero-skyline.jpg"
+              alt=""
+              fetchPriority="high"
+              className="size-full object-cover object-[70%_40%] lg:ml-[18%] lg:w-[82%]"
+            />
+            <div className="absolute inset-0 bg-black/35 lg:bg-transparent lg:bg-gradient-to-r lg:from-[#3b3a3e] lg:from-18% lg:via-[#3b3a3e]/55 lg:via-40% lg:to-transparent lg:to-70%" />
           </div>
 
-          <div className="mx-auto max-w-7xl px-4 pt-32 pb-8 sm:px-6 sm:pt-44 lg:pt-16 lg:pb-12">
-            <h1 className="max-w-2xl font-serif text-[2.5rem] leading-[1.08] font-semibold tracking-tight sm:text-6xl lg:text-7xl">
+          <div className="mx-auto max-w-7xl px-4 pt-12 pb-8 sm:px-6 sm:pt-16 lg:pt-14 lg:pb-10">
+            <h1 className="max-w-xl text-[2.5rem] leading-[1.05] font-bold tracking-tight text-white sm:text-6xl lg:text-7xl">
               {t("Make time for what matters.")}
             </h1>
-            <p className="mt-4 max-w-md text-base text-foreground/80 sm:text-lg">
+            <p className="mt-4 max-w-md text-base text-white/90 sm:text-lg">
               {t("Book trusted places in Baku in just a few clicks.")}
             </p>
 
             <form
               action="/#results"
-              className="mt-7 grid max-w-4xl grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-border shadow-lg shadow-primary/5 md:grid-cols-[1.6fr_0.8fr_1fr_auto]"
+              className="text-foreground mt-7 grid max-w-4xl grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-border shadow-lg shadow-primary/5 md:grid-cols-[1.6fr_0.8fr_1fr_auto]"
             >
               <label className="col-span-2 flex h-14 items-center gap-3 bg-card px-4 md:col-span-1">
                 <SearchIcon aria-hidden className="size-5 shrink-0" />
@@ -200,14 +206,14 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               </label>
               {group && <input type="hidden" name="group" value={group.key} />}
               <div className="col-span-2 bg-card p-2 md:col-span-1">
-                <Button type="submit" size="lg" className="h-10! w-full gap-2 px-6">
+                <Button type="submit" size="lg" className="h-10! w-full gap-2 rounded-lg px-6">
                   {t("Search")}
                   <ArrowRightIcon aria-hidden className="size-4" />
                 </Button>
               </div>
             </form>
 
-            <nav aria-label={t("Categories")} className="relative mt-5 grid grid-cols-4 gap-2 sm:flex sm:flex-wrap sm:gap-2.5">
+            <nav aria-label={t("Categories")} className="relative mt-5 grid text-foreground grid-cols-4 gap-2 sm:flex sm:flex-wrap sm:gap-2.5">
               {CATEGORY_GROUPS.map((g) => {
                 const Icon = g.icon;
                 const on = g.key === group?.key;
@@ -252,7 +258,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         <section id="results" className="mx-auto w-full max-w-7xl scroll-mt-20 px-4 py-8 sm:px-6">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
             <div>
-              <h2 className="font-serif text-2xl font-semibold tracking-tight sm:text-3xl">
+              <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
                 {filtering ? t("Search results") : t("Popular in Baku")}
               </h2>
               {filtering && <p className="text-sm text-muted-foreground">{t.n(cards.length, "place")}</p>}
@@ -270,7 +276,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
           {shown.length === 0 ? (
             <div className="surface flex flex-col items-center gap-3 px-6 py-12 text-center">
-              <StoreIcon aria-hidden className="size-8 text-primary" />
+              <CalendarDaysIcon aria-hidden className="size-8 text-primary" />
               <p className="max-w-sm text-muted-foreground">
                 {filtering ? t("No businesses match that search.") : t("The first businesses are joining now.")}
               </p>
@@ -293,28 +299,35 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           )}
         </section>
 
-        <section className="mx-auto grid w-full max-w-7xl gap-4 px-4 pb-10 sm:px-6 lg:grid-cols-2">
+        <section className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 pb-10 sm:px-6">
           {mapStores.length > 0 && (
             <div className="surface flex flex-col gap-3 p-6">
-              <h2 className="font-serif text-2xl font-semibold">{t("Discover more places")}</h2>
+              <h2 className="text-2xl font-semibold tracking-tight">{t("Discover more places")}</h2>
               <p className="max-w-sm text-sm text-muted-foreground">
                 {t("Explore businesses across Baku and find services near you.")}
               </p>
               <MapDialog stores={mapStores} />
             </div>
           )}
-          <div className="flex flex-col gap-3 rounded-2xl bg-blossom p-6 text-blossom-foreground">
-            <h2 className="flex items-center gap-2 font-serif text-2xl font-semibold">
-              <StoreIcon aria-hidden className="size-6 text-blossom-ink" />
+          <div className="relative isolate flex flex-col gap-3 overflow-hidden rounded-2xl bg-[#ebebe8] p-6 sm:p-8">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/hero-skyline.jpg"
+              alt=""
+              loading="lazy"
+              className="absolute inset-y-0 right-0 -z-10 hidden h-full w-1/2 object-cover object-[70%_40%] opacity-35 grayscale [mask-image:linear-gradient(to_right,transparent,black_70%)] md:block"
+            />
+            <h2 className="flex items-center gap-3 text-2xl font-semibold tracking-tight">
+              <StoreIcon aria-hidden className="size-6 text-primary" />
               {t("Own a business?")}
             </h2>
-            <p className="max-w-sm text-sm">{t("Start accepting bookings and grow your business with Schedule.az.")}</p>
+            <p className="max-w-md text-sm">{t("Start accepting bookings and grow your business with Schedule.az.")}</p>
             <Button
               render={<Link href="/login?next=/onboarding" />}
               nativeButton={false}
               variant="outline"
               size="lg"
-              className="w-fit gap-2 rounded-full border-foreground/60 bg-transparent px-5"
+              className="w-fit gap-2 rounded-full border-primary/60 bg-transparent px-5"
             >
               {t("List your business")}
               <ArrowRightIcon aria-hidden className="size-4" />

@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense, ViewTransition } from "react";
-import { Inter, Source_Serif_4 } from "next/font/google";
+import { Inter } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
 import { SiteFooter } from "@/components/site-footer";
@@ -8,12 +8,8 @@ import { I18nProvider } from "@/lib/i18n/client";
 import { getDictionary, getLocale, tFor } from "@/lib/i18n/server";
 import "./globals.css";
 
-// Both faces cover Azerbaijani (ə, ğ, ı) and Cyrillic.
+// Covers Azerbaijani (ə, ğ, ı) and Cyrillic.
 const sansFont = Inter({ variable: "--font-inter", subsets: ["latin", "latin-ext", "cyrillic"] });
-const displayFont = Source_Serif_4({
-  variable: "--font-display",
-  subsets: ["latin", "latin-ext", "cyrillic"],
-});
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://schedule.az";
 const OG_LOCALE = { az: "az_AZ", en: "en_US", ru: "ru_RU" };
@@ -46,7 +42,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang={locale}
       data-scroll-behavior="smooth"
-      className={`${sansFont.variable} ${displayFont.variable} h-full antialiased`}
+      className={`${sansFont.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-background text-foreground">
         <I18nProvider locale={locale} dictionary={getDictionary(locale)}>
