@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { BusinessBookingActions } from "@/components/business-booking-actions";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { StatusPill } from "@/components/status-pill";
@@ -11,7 +11,7 @@ import type { T } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/client";
 import { formatClock, formatDate } from "@/lib/i18n/format";
 import { bakuNowLabeled } from "@/lib/baku-time";
-import { respondToBookingAction, completeBookingAction } from "./actions";
+import { respondToBookingAction, completeBookingAction, cancelBookingByStaffAction, noShowAction } from "./actions";
 
 export type BookingRow = {
   id: string;
@@ -19,7 +19,8 @@ export type BookingRow = {
   customerName: string;
   customerContact: string | null;
   startAt: string;
-  status: "PENDING_CONFIRMATION" | "CONFIRMED" | "DECLINED" | "CANCELLED" | "COMPLETED";
+  status: "PENDING_CONFIRMATION" | "CONFIRMED" | "DECLINED" | "CANCELLED" | "COMPLETED" | "NO_SHOW";
+  started: boolean;
   rescheduledAt: string | null;
 };
 
@@ -47,26 +48,12 @@ function groupByDay<Row extends { startAt: string }>(rows: Row[], t: T) {
 export function BookingQueue({ slug, bookings }: { slug: string; bookings: BookingRow[] }) {
   const t = useT();
   const [notes, setNotes] = useState<Record<string, string>>({});
-  const [prices, setPrices] = useState<Record<string, string>>({});
-  const [completingId, setCompletingId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   function respond(id: string, status: "CONFIRMED" | "DECLINED") {
     startTransition(async () => {
       const result = await respondToBookingAction(slug, id, status, notes[id] ?? "");
       if (!result.ok) toast.error(t(result.error));
-    });
-  }
-
-  function complete(id: string) {
-    startTransition(async () => {
-      const result = await completeBookingAction(slug, id, prices[id] ?? "");
-      if (!result.ok) {
-        toast.error(t(result.error));
-        return;
-      }
-      setCompletingId(null);
-      toast.success(t("Marked as completed"));
     });
   }
 
@@ -146,29 +133,12 @@ export function BookingQueue({ slug, bookings }: { slug: string; bookings: Booki
                     <StatusPill status="CONFIRMED" />
                   </div>
 
-                  {completingId === b.id ? (
-                    <div className="flex flex-col gap-2">
-                      <Input
-                        inputMode="decimal"
-                        placeholder={t("Amount charged (AZN), optional")}
-                        value={prices[b.id] ?? ""}
-                        onChange={(e) => setPrices((prev) => ({ ...prev, [b.id]: e.target.value }))}
-                        className="h-10 text-sm"
-                      />
-                      <div className="flex gap-2">
-                        <Button size="sm" className="flex-1" disabled={isPending} onClick={() => complete(b.id)}>
-                          {t("Confirm completed")}
-                        </Button>
-                        <Button size="sm" variant="ghost" onClick={() => setCompletingId(null)}>
-                          {t("Cancel")}
-                        </Button>
-                      </div>
-                    </div>
-                  ) : (
-                    <Button size="sm" variant="outline" className="self-start" onClick={() => setCompletingId(b.id)}>
-                      {t("Mark as completed")}
-                    </Button>
-                  )}
+                  <BusinessBookingActions
+                    started={b.started}
+                    onComplete={(price) => completeBookingAction(slug, b.id, price)}
+                    onCancel={(reason) => cancelBookingByStaffAction(slug, b.id, reason)}
+                    onNoShow={() => noShowAction(slug, b.id)}
+                  />
                 </div>
               ))}
             </div>

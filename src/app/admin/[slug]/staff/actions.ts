@@ -32,7 +32,7 @@ const isDevIdentifier = (id: Identifier) => id.type === "phone" && isDevTestPhon
 // for someone new, so step 2 can look it up. Nobody is added without reading
 // their code back.
 export async function sendStaffInviteCodeAction(slug: string, raw: string): Promise<ActionResult> {
-  await requireStoreAdmin(slug);
+  const { membership } = await requireStoreAdmin(slug);
 
   const identifier = resolveStaff(raw);
   if ("error" in identifier) return { ok: false, error: identifier.error };
@@ -44,7 +44,7 @@ export async function sendStaffInviteCodeAction(slug: string, raw: string): Prom
   }
 
   try {
-    await requestOtp(identifier);
+    await requestOtp(identifier, { purpose: "STAFF_INVITE", businessName: membership.store.name });
     return { ok: true };
   } catch (err) {
     if (err instanceof OtpRateLimitError) return { ok: false, error: err.message };
@@ -73,7 +73,7 @@ export async function confirmStaffInviteAction(
   } else {
     const codeParsed = otpCodeSchema.safeParse(rawCode);
     if (!codeParsed.success) return { ok: false, error: codeParsed.error.issues[0].message };
-    const user = await verifyOtp(identifier, codeParsed.data);
+    const user = await verifyOtp(identifier, codeParsed.data, "STAFF_INVITE");
     if (!user) return { ok: false, error: "Incorrect or expired code" };
     userId = user.id;
   }
@@ -104,7 +104,7 @@ export async function removeStaffAction(slug: string, memberId: string): Promise
   }
 
   const result = await prisma.storeMember.updateMany({
-    where: { id: memberId, storeId: membership.storeId, active: true },
+    where: { id: memberId, storeId: membership.storeId, active: true, isOwner: false },
     data: { active: false, role: "STAFF" },
   });
   if (result.count === 0) return { ok: false, error: "Team member not found" };

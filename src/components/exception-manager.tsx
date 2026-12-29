@@ -96,7 +96,7 @@ function ExceptionForm({
       <div className="flex flex-col gap-2">
         <Label>{t("Type")}</Label>
         <Select value={state.type} onValueChange={(v) => v && setState((s) => ({ ...s, type: v as "BUSY" | "FREE" }))}>
-          <SelectTrigger className="h-10 text-sm">
+          <SelectTrigger className="w-full text-sm data-[size=default]:h-10">
             <SelectValue>{(v: string) => t(v === "FREE" ? "Free" : "Busy")}</SelectValue>
           </SelectTrigger>
           <SelectContent>
@@ -177,7 +177,8 @@ export function ExceptionManager({
         toast.error(t(result.error));
         return;
       }
-      toast.success(t("Added"));
+      if (result.warning) toast.warning(t(result.warning), { duration: 10_000 });
+      else toast.success(t("Added"));
     });
   }
 
@@ -189,7 +190,8 @@ export function ExceptionManager({
         return;
       }
       setEditingId(null);
-      toast.success(t("Saved"));
+      if (result.warning) toast.warning(t(result.warning), { duration: 10_000 });
+      else toast.success(t("Saved"));
     });
   }
 
@@ -232,7 +234,7 @@ export function ExceptionManager({
           ) : (
             <div key={ex.id} className="flex items-center justify-between gap-3 rounded-xl border bg-card p-4">
               <div className="min-w-0">
-                <p className="truncate font-medium">{ex.label || t(ex.type === "BUSY" ? "Busy" : "Free")}</p>
+                <p className="break-words font-medium">{ex.label || t(ex.type === "BUSY" ? "Busy" : "Free")}</p>
                 <p className="text-sm text-muted-foreground">
                   {formatRange(t.locale, ex.startDate, ex.endDate)}
                   {ex.recurringAnnually ? `, ${t("every year")}` : ""}

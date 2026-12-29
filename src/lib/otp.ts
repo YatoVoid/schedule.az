@@ -6,6 +6,7 @@ import { logSecurityEvent } from "@/lib/security-log";
 import { reserveSend, SendBudgetError } from "@/lib/send-budget";
 import { getClientIp } from "@/lib/client-ip";
 import { getT } from "@/lib/i18n/server";
+import { smsAvailable } from "@/lib/sms";
 
 const OTP_TTL_MINUTES = 10;
 const OTP_WINDOW_MINUTES = 10;
@@ -59,7 +60,14 @@ async function findOrCreateUser(identifier: Identifier) {
   });
 }
 
-export async function requestOtp(identifier: Identifier) {
+// An invite code proves consent to join a team. It is a separate purpose so
+// whoever asked for it can't use it to sign in as that person.
+export type OtpContext = { purpose: "LOGIN" } | { purpose: "STAFF_INVITE"; businessName: string };
+
+export async function requestOtp(identifier: Identifier, context: OtpContext = { purpose: "LOGIN" }) {
+  if (identifier.type === "phone" && !smsAvailable()) {
+    throw new OtpRateLimitError("Text message codes aren't active yet. Use email to sign in.");
+  }
   const now = Date.now();
 
   const [globalLastMinute, globalLastHour] = await Promise.all([
@@ -68,6 +76,14 @@ export async function requestOtp(identifier: Identifier) {
   ]);
   if (globalLastMinute >= OTP_GLOBAL_PER_MINUTE || globalLastHour >= OTP_GLOBAL_PER_HOUR) {
     await logSecurityEvent("OTP_LOCKED", { detail: "global OTP rate ceiling hit" });
+    throw new OtpRateLimitError();
+  }
+
+  const since = new Date(now - OTP_WINDOW_MINUTES * 60_000);
+  const recentCount = await prisma.otpCode.count({
+    where: { user: { [identifier.type]: identifier.value }, createdAt: { gte: since } },
+  });
+  if (recentCount >= OTP_MAX_PER_WINDOW) {
     throw new OtpRateLimitError();
   }
 
@@ -87,39 +103,37 @@ export async function requestOtp(identifier: Identifier) {
 
   const user = await findOrCreateUser(identifier);
 
-  const since = new Date(now - OTP_WINDOW_MINUTES * 60_000);
-  const recentCount = await prisma.otpCode.count({
-    where: { userId: user.id, purpose: "LOGIN", createdAt: { gte: since } },
-  });
-  if (recentCount >= OTP_MAX_PER_WINDOW) {
-    throw new OtpRateLimitError();
-  }
-
   const code = generateCode();
   await prisma.otpCode.create({
     data: {
       userId: user.id,
-      purpose: "LOGIN",
+      purpose: context.purpose,
       codeHash: hashCode(code),
       expiresAt: new Date(Date.now() + OTP_TTL_MINUTES * 60_000),
     },
   });
 
   const t = await getT();
-  if (identifier.type === "phone") {
-    await smsProvider.send(identifier.value, t("Schedule.az verification code: {code}", { code }));
-  } else {
-    await emailProvider.send(
-      identifier.value,
-      t("Your Schedule.az verification code"),
-      t("Your verification code is {code}. It expires in {minutes} minutes.", { code, minutes: OTP_TTL_MINUTES }),
-    );
-  }
+  const vars = { code, minutes: OTP_TTL_MINUTES };
+  const [subject, body, sms] =
+    context.purpose === "STAFF_INVITE"
+      ? [
+          t("{store} wants to add you to its team", { store: context.businessName }),
+          t("{store} wants to add you to its team on Schedule.az. Your code is {code}. Give it to them only if you agree.", { ...vars, store: context.businessName }),
+          t("{store} wants to add you to its team on Schedule.az. Your code is {code}. Give it to them only if you agree.", { ...vars, store: context.businessName }),
+        ]
+      : [
+          t("Your Schedule.az verification code"),
+          t("Your verification code is {code}. It expires in {minutes} minutes.", vars),
+          t("Schedule.az verification code: {code}", vars),
+        ];
+  if (identifier.type === "phone") await smsProvider.send(identifier.value, sms);
+  else await emailProvider.send(identifier.value, subject, body);
 
   return { userId: user.id };
 }
 
-export async function verifyOtp(identifier: Identifier, code: string) {
+export async function verifyOtp(identifier: Identifier, code: string, purpose: OtpContext["purpose"] = "LOGIN") {
   const user =
     identifier.type === "phone"
       ? await prisma.user.findUnique({ where: { phone: identifier.value } })
@@ -131,7 +145,7 @@ export async function verifyOtp(identifier: Identifier, code: string) {
   const candidate = await prisma.otpCode.findFirst({
     where: {
       userId: user.id,
-      purpose: "LOGIN",
+      purpose,
       consumedAt: null,
       expiresAt: { gte: new Date() },
     },

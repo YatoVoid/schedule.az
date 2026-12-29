@@ -9,6 +9,8 @@ import { ProfileUsername } from "./profile-username";
 import { logoutAction } from "@/app/actions";
 import type { UserMembership } from "@/lib/auth";
 import { useT } from "@/lib/i18n/client";
+import { ConfirmDelete } from "@/components/confirm-delete";
+import { deleteAccountAction } from "./delete-account";
 import { LanguageSwitcher } from "@/components/language-switcher";
 
 export function ProfileTab({
@@ -62,7 +64,7 @@ export function ProfileTab({
                   href={m.href}
                   className="flex items-center justify-between rounded-lg border bg-background/40 px-3 py-2.5 text-sm hover:bg-sage-soft"
                 >
-                  <span className="truncate">{m.storeName}</span>
+                  <span className="min-w-0 break-words">{m.storeName}</span>
                   <span className="text-xs text-muted-foreground">{t(m.role === "ADMIN" ? "Owner" : "Staff")}</span>
                 </Link>
               ))}
@@ -93,6 +95,14 @@ export function ProfileTab({
         <Stat label={t("Attended")} value={stats.attended} />
         <Stat label={t("Saved")} value={stats.favorites} accent />
       </dl>
+
+      <ConfirmDelete
+        label={t("Delete my account")}
+        warning={t("Your upcoming bookings are cancelled and your name, contact details, photo and reviews are erased. This can't be undone.")}
+        word="DELETE"
+        prompt={t("Type DELETE to confirm")}
+        onConfirm={() => deleteAccountAction()}
+      />
     </div>
   );
 }

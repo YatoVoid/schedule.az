@@ -10,7 +10,7 @@ import { TERMS_VERSION } from "@/lib/terms";
 import { safeNextPath } from "@/lib/safe-next";
 import { getLocale } from "@/lib/i18n/server";
 
-export type ActionResult = { ok: true } | { ok: false; error: string };
+export type ActionResult = { ok: true; warning?: string } | { ok: false; error: string };
 export type LoginMethod = "phone" | "email";
 
 function resolveIdentifier(method: LoginMethod, raw: string): Identifier | { error: string } {

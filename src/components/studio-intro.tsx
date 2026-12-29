@@ -36,7 +36,7 @@ export async function StudioIntro({
           </AvatarFallback>
         </Avatar>
         <div className="min-w-0">
-          <h1 className="truncate font-serif text-2xl font-semibold tracking-tight sm:text-3xl">{storeName}</h1>
+          <h1 className="break-words font-serif text-2xl font-semibold tracking-tight sm:text-3xl">{storeName}</h1>
           <p className="text-muted-foreground">{t(roleLabel)}</p>
         </div>
       </div>

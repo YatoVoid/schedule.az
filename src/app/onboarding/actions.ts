@@ -7,6 +7,8 @@ import { storeOnboardingSchema } from "@/lib/validation";
 import { findDuplicateStoreName, DUPLICATE_NAME_WARNING } from "@/lib/duplicate-name";
 import type { ActionResult } from "@/app/login/actions";
 
+const MAX_BUSINESSES_PER_ACCOUNT = 5;
+
 export async function createStoreAction(input: {
   name: string;
   category: string;
@@ -22,6 +24,9 @@ export async function createStoreAction(input: {
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0].message };
   }
+
+  const owned = await prisma.storeMember.count({ where: { userId: user.id, isOwner: true } });
+  if (owned >= MAX_BUSINESSES_PER_ACCOUNT) return { ok: false, error: "This account already has the most businesses allowed." };
 
   // One account can own more than one business — no check against existing
   // ADMIN memberships here. They end up ADMIN of this new store too,
@@ -47,7 +52,7 @@ export async function createStoreAction(input: {
       latitude: parsed.data.latitude ?? null,
       longitude: parsed.data.longitude ?? null,
       members: {
-        create: { userId: user.id, role: "ADMIN" },
+        create: { userId: user.id, role: "ADMIN", isOwner: true },
       },
     },
   });

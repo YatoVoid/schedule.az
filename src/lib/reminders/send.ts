@@ -205,10 +205,10 @@ async function processReminder(row: ReminderRow, now: Date): Promise<Outcome> {
 async function claimDue(now: Date, limit: number): Promise<{ id: string }[]> {
   return prisma.$queryRaw<{ id: string }[]>`
     UPDATE "ScheduledReminder"
-    SET status = 'SENDING', "updatedAt" = now()
+    SET status = 'SENDING', "updatedAt" = now() AT TIME ZONE 'UTC'
     WHERE id IN (
       SELECT id FROM "ScheduledReminder"
-      WHERE status = 'PENDING' AND "sendAt" <= ${now}
+      WHERE status = 'PENDING' AND "sendAt" <= ${now.toISOString()}::timestamptz AT TIME ZONE 'UTC'
       ORDER BY "sendAt" ASC
       LIMIT ${limit}
       FOR UPDATE SKIP LOCKED
@@ -228,8 +228,8 @@ async function requeueStuck(now: Date): Promise<void> {
       status = CASE WHEN attempts + 1 >= ${MAX_ATTEMPTS} THEN 'FAILED'::"ReminderStatus" ELSE 'PENDING'::"ReminderStatus" END,
       attempts = attempts + 1,
       "lastError" = 'requeued after stuck send',
-      "updatedAt" = now()
-    WHERE status = 'SENDING' AND "updatedAt" < ${cutoff}
+      "updatedAt" = now() AT TIME ZONE 'UTC'
+    WHERE status = 'SENDING' AND "updatedAt" < ${cutoff.toISOString()}::timestamptz AT TIME ZONE 'UTC'
   `;
 }
 

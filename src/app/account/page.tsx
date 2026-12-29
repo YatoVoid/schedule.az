@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUser, getUserMemberships } from "@/lib/auth";
 import { userAvatarUrl } from "@/lib/avatar";
 import { getT } from "@/lib/i18n/server";
+import { bakuNowLabeled } from "@/lib/baku-time";
 import { SiteHeader } from "@/components/site-header";
 import { AccountTabs } from "./account-tabs";
 import type { AccountBooking } from "./booking-row";
@@ -21,15 +22,19 @@ export default async function AccountPage({
   const user = await requireUser("/account");
   const memberships = await getUserMemberships(user.id);
   const t = await getT();
+  const now = bakuNowLabeled();
 
   const [upcoming, past, favorites, attendedCount] = await Promise.all([
     prisma.booking.findMany({
-      where: { userId: user.id, status: { in: ["PENDING_CONFIRMATION", "CONFIRMED"] } },
+      where: { userId: user.id, status: { in: ["PENDING_CONFIRMATION", "CONFIRMED"] }, endAt: { gte: now } },
       include: { store: true, service: true, storeMember: { include: { user: true } } },
       orderBy: { startAt: "asc" },
     }),
     prisma.booking.findMany({
-      where: { userId: user.id, NOT: { status: { in: ["PENDING_CONFIRMATION", "CONFIRMED"] } } },
+      where: {
+        userId: user.id,
+        OR: [{ status: { notIn: ["PENDING_CONFIRMATION", "CONFIRMED"] } }, { endAt: { lt: now } }],
+      },
       include: { store: true, service: true, storeMember: { include: { user: true } } },
       orderBy: { startAt: "desc" },
       take: 20,
@@ -57,7 +62,7 @@ export default async function AccountPage({
       endAt: b.endAt.toISOString(),
       status: b.status,
       note: b.note,
-      unseen: b.clientSeenStatusAt === null && (b.status === "CONFIRMED" || b.status === "DECLINED"),
+      unseen: b.clientSeenStatusAt === null && ["CONFIRMED", "DECLINED", "CANCELLED"].includes(b.status),
     };
   }
 
@@ -96,7 +101,7 @@ export default async function AccountPage({
             name: user.name,
             username: user.username,
             avatarUrl,
-            fallbackInitial: (user.phone ?? user.email ?? "?").slice(0, 1).toUpperCase(),
+            fallbackInitial: initials(user.name, user.phone ?? user.email ?? "?"),
             memberships,
           }}
         />

@@ -73,7 +73,7 @@ export async function notifyBooking(bookingId: string, event: BookingEvent): Pro
           [t("With"), booking.storeMember.user.name],
           [team ? t("Customer") : t("Business"), team ? (booking.user.name ?? booking.user.phone ?? booking.user.email) : booking.store.name],
         ],
-        note: kind === "declined" ? booking.note : null,
+        note: kind === "declined" || kind === "cancelledByBusiness" ? booking.note : null,
         action: team
           ? { label: t("Open dashboard"), url: `${SITE_URL}/staff/${booking.store.slug}` }
           : kind === "requested"

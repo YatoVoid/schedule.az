@@ -130,3 +130,20 @@ There's no formal test runner configured yet, `scripts/` holds a set of standalo
 ## Notes carried from the business plan
 
 Pricing, SMS cost strategy, legal payment routing, and hosting decisions are tracked outside this repo (project memory), not duplicated here since they change independently of the code.
+
+## Backups
+
+`deploy/backup.sh` writes the database and `storage/` to `.server-backups/nightly` and keeps 14 days. On the server, as the app user:
+
+```
+15 3 * * * /home/schedule.az/deploy/backup.sh >> /home/schedule.az/.server-backups/backup.log 2>&1
+```
+
+Restore into an empty database:
+
+```
+pg_restore --no-owner --dbname="$TARGET_URL" db-YYYY-MM-DD_HHMM.dump
+tar -xzf files-YYYY-MM-DD_HHMM.tar.gz -C /home/schedule.az
+```
+
+The copies are on the same disk as the database. Keep one off the server too.

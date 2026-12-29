@@ -44,6 +44,8 @@ model User {
   termsVersion    String?
   // Language for the interface and for emails: "az", "en" or "ru".
   locale          String?
+  // Set when the account is erased. The row stays so booking history holds.
+  deletedAt       DateTime?
 
   memberships StoreMember[]
   bookings    Booking[]
@@ -120,6 +122,8 @@ model StoreMember {
   // False once removed from the team. The row stays so past bookings keep
   // their staff member.
   active  Boolean         @default(true)
+  // Whoever created the business. Other admins cannot remove them.
+  isOwner Boolean         @default(false)
 
   store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
   user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -193,6 +197,7 @@ model AvailabilityException {
 
 enum OtpPurpose {
   LOGIN
+  STAFF_INVITE
 }
 
 model OtpCode {
@@ -227,6 +232,8 @@ enum SecurityEventType {
   SEND_BUDGET_HIT
   BOOKING_LIMIT_HIT
   IMAGE_REJECTED
+  ACCOUNT_DELETED
+  STORE_DELETED
 }
 
 // One row per SMS or email actually handed to a provider. Backs the daily
@@ -267,6 +274,7 @@ enum BookingStatus {
   DECLINED
   CANCELLED
   COMPLETED
+  NO_SHOW
 }
 
 model Booking {

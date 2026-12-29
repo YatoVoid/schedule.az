@@ -1,5 +1,6 @@
 import { planReminders } from "@/lib/reminders/plan";
 import { runDueReminders, type SendSummary } from "@/lib/reminders/send";
+import { runHousekeeping } from "@/lib/housekeeping";
 
 export type CycleResult =
   | { ran: false; reason: string }
@@ -16,6 +17,7 @@ export async function runReminderCycle(opts: { plan: boolean } = { plan: true })
   const startedAt = Date.now();
   try {
     const now = new Date();
+    if (opts.plan) await runHousekeeping(now);
     const planned = opts.plan ? await planReminders(now) : null;
     const sent = await runDueReminders(now);
     return { ran: true, planned, sent };

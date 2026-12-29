@@ -13,6 +13,7 @@ import {
   withStoreCalendarLock,
 } from "@/lib/booking-slots";
 import { notifyBooking } from "@/lib/notify";
+import { bakuNowLabeled } from "@/lib/baku-time";
 import { reviewSchema } from "@/lib/validation";
 import type { ActionResult } from "@/app/login/actions";
 import { TERMS_VERSION } from "@/lib/terms";
@@ -103,7 +104,7 @@ export async function createBookingAction(
   // Booking requests notify staff and, once accepted, send a paid message, so
   // one account can't flood a business or the message budget.
   const [waiting, createdToday] = await Promise.all([
-    prisma.booking.count({ where: { userId: user.id, status: "PENDING_CONFIRMATION" } }),
+    prisma.booking.count({ where: { userId: user.id, status: "PENDING_CONFIRMATION", startAt: { gt: bakuNowLabeled() } } }),
     prisma.booking.count({ where: { userId: user.id, createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) } } }),
   ]);
   if (waiting >= MAX_PENDING_BOOKINGS_PER_USER) {
@@ -211,6 +212,10 @@ export async function toggleFavoriteAction(storeId: string): Promise<ActionResul
   return { ok: true, favorited: true };
 }
 
+async function isOnTeam(userId: string, storeId: string) {
+  return !!(await prisma.storeMember.findFirst({ where: { userId, storeId, active: true }, select: { id: true } }));
+}
+
 // Only someone who's actually had a completed appointment here can leave a
 // rating — keeps this a record of real experience, not open to anyone who
 // just found the page.
@@ -220,6 +225,7 @@ export async function canReviewAction(storeSlug: string): Promise<boolean> {
 
   const store = await prisma.store.findUnique({ where: { slug: storeSlug }, select: { id: true } });
   if (!store) return false;
+  if (await isOnTeam(user.id, store.id)) return false;
 
   const completedBooking = await prisma.booking.findFirst({
     where: { userId: user.id, storeId: store.id, status: "COMPLETED" },
@@ -245,6 +251,7 @@ export async function submitReviewAction(
 
   const store = await prisma.store.findUnique({ where: { slug: storeSlug } });
   if (!store) return { ok: false, error: "Business not found" };
+  if (await isOnTeam(user.id, store.id)) return { ok: false, error: "You can't rate your own business" };
 
   const completedBooking = await prisma.booking.findFirst({
     where: { userId: user.id, storeId: store.id, status: "COMPLETED" },

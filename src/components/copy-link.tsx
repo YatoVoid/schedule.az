@@ -28,7 +28,7 @@ export function CopyLink({ path }: { path: string }) {
 
   return (
     <div className="flex items-center gap-2 rounded-xl border bg-card p-3">
-      <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{url || path}</p>
+      <p className="min-w-0 flex-1 break-all text-sm text-muted-foreground">{(url || path).replace(/^https?:\/\//, "")}</p>
       <Button variant="outline" size="sm" onClick={handleCopy} className="shrink-0">
         {copied ? t("Copied") : t("Copy")}
       </Button>

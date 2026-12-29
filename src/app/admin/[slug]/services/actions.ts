@@ -60,3 +60,23 @@ export async function deleteServiceAction(slug: string, serviceId: string): Prom
   revalidatePath(`/admin/${slug}/services`);
   return { ok: true };
 }
+
+export async function updateServiceAction(
+  slug: string,
+  serviceId: string,
+  input: { name: string; durationMin: string; priceAzn: string },
+): Promise<ActionResult> {
+  const { membership } = await requireStoreAdmin(slug);
+
+  const parsed = serviceSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+
+  const result = await prisma.service.updateMany({
+    where: { id: serviceId, storeId: membership.storeId, archived: false },
+    data: parsed.data,
+  });
+  if (result.count === 0) return { ok: false, error: "Service not found" };
+
+  revalidatePath(`/admin/${slug}/services`);
+  return { ok: true };
+}

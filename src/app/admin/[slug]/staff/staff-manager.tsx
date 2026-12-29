@@ -143,7 +143,7 @@ export function StaffManager({
             <div className="flex flex-col gap-2">
               <Label htmlFor="staff-role">{t("Role")}</Label>
               <Select value={role} onValueChange={(v) => setRole((v as "ADMIN" | "STAFF") ?? "STAFF")}>
-                <SelectTrigger id="staff-role" className="h-12 text-base">
+                <SelectTrigger id="staff-role" className="w-full px-3 text-base data-[size=default]:h-12">
                   <SelectValue>{(v: string) => t(v === "ADMIN" ? "Admin" : "Staff")}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
@@ -183,8 +183,8 @@ export function StaffManager({
                 </AvatarFallback>
               </Avatar>
               <div className="min-w-0">
-                <p className="truncate text-base font-medium">{member.name ?? t("Unnamed")}</p>
-                <p className="truncate text-sm text-muted-foreground">{member.phone}</p>
+                <p className="break-words text-base font-medium">{member.name ?? t("Unnamed")}</p>
+                <p className="break-words text-sm text-muted-foreground">{member.phone}</p>
               </div>
             </Link>
             <div className="flex shrink-0 items-center gap-2">

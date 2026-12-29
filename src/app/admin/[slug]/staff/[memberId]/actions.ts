@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireStoreAdmin } from "@/lib/auth";
 import { availabilitySchema, availabilityExceptionSchema } from "@/lib/validation";
+import { timeOffClashWarning } from "@/lib/time-off";
 import type { ActionResult } from "@/app/login/actions";
 import type { SetAvailabilityInput } from "@/components/availability-editor";
 import type { ExceptionFormState } from "@/components/exception-manager";
@@ -96,7 +97,7 @@ export async function adminAddExceptionAction(
   });
 
   revalidatePath(`/admin/${slug}/staff/${memberId}`);
-  return { ok: true };
+  return { ok: true, warning: await timeOffClashWarning(target.id, parsed.data) };
 }
 
 export async function adminUpdateExceptionAction(
@@ -123,7 +124,7 @@ export async function adminUpdateExceptionAction(
   if (result.count === 0) return { ok: false, error: "Not found" };
 
   revalidatePath(`/admin/${slug}/staff/${memberId}`);
-  return { ok: true };
+  return { ok: true, warning: await timeOffClashWarning(target.id, parsed.data) };
 }
 
 export async function adminDeleteExceptionAction(

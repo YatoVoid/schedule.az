@@ -24,10 +24,13 @@ function monthDay(iso: string) {
   return iso.slice(5);
 }
 
-function exceptionCovers(ex: ScheduleException, iso: string): boolean {
+export function exceptionCovers(ex: ScheduleException, iso: string): boolean {
   if (ex.recurringAnnually) {
     const md = monthDay(iso);
-    return md >= monthDay(ex.startDate) && md <= monthDay(ex.endDate);
+    const from = monthDay(ex.startDate);
+    const to = monthDay(ex.endDate);
+    // A range such as 30 Dec to 3 Jan wraps around the end of the year.
+    return from <= to ? md >= from && md <= to : md >= from || md <= to;
   }
   return iso >= ex.startDate && iso <= ex.endDate;
 }

@@ -9,6 +9,7 @@ import { storeOnboardingSchema, googleReviewUrlSchema } from "@/lib/validation";
 import { findDuplicateStoreName, DUPLICATE_NAME_WARNING } from "@/lib/duplicate-name";
 import { matchesImageSignature } from "@/lib/image-sniff";
 import { checkUploadedImage } from "@/lib/image-moderation";
+import { reencodeImage } from "@/lib/reencode-image";
 import type { ActionResult } from "@/app/login/actions";
 
 const LOGO_DIR = path.join(process.cwd(), "storage", "logos");
@@ -86,9 +87,11 @@ export async function uploadStoreLogoAction(slug: string, formData: FormData): P
   if (!matchesImageSignature(file.type, bytes)) return { ok: false, error: "That file isn't a valid image" };
   const moderation = await checkUploadedImage(bytes, { storeId: membership.storeId, kind: "logo" });
   if (!moderation.ok) return moderation;
+  const clean = await reencodeImage(bytes, file.type);
+  if (!clean) return { ok: false, error: "That file isn't a valid image" };
 
   await mkdir(LOGO_DIR, { recursive: true });
-  await writeFile(path.join(LOGO_DIR, membership.storeId), bytes);
+  await writeFile(path.join(LOGO_DIR, membership.storeId), clean);
 
   await prisma.store.update({
     where: { id: membership.storeId },
@@ -111,6 +114,8 @@ export async function uploadStoreImageAction(slug: string, formData: FormData): 
   if (!matchesImageSignature(file.type, bytes)) return { ok: false, error: "That file isn't a valid image" };
   const moderation = await checkUploadedImage(bytes, { storeId: membership.storeId, kind: "gallery" });
   if (!moderation.ok) return moderation;
+  const clean = await reencodeImage(bytes, file.type);
+  if (!clean) return { ok: false, error: "That file isn't a valid image" };
 
   const count = await prisma.storeImage.count({ where: { storeId: membership.storeId } });
   if (count >= MAX_STORE_IMAGES) return { ok: false, error: `Up to ${MAX_STORE_IMAGES} photos per store` };
@@ -121,7 +126,7 @@ export async function uploadStoreImageAction(slug: string, formData: FormData): 
 
   const dir = path.join(STORE_IMAGE_DIR, membership.storeId);
   await mkdir(dir, { recursive: true });
-  await writeFile(path.join(dir, image.id), bytes);
+  await writeFile(path.join(dir, image.id), clean);
 
   revalidatePath(`/admin/${slug}`, "layout");
   revalidatePath("/");

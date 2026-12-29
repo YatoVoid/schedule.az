@@ -7,6 +7,7 @@ import { GalleryUploader } from "@/components/gallery-uploader";
 import { getT } from "@/lib/i18n/server";
 import { SettingsForm } from "./settings-form";
 import { GoogleReviewForm } from "./google-review-form";
+import { DeleteBusiness } from "./delete-business";
 
 export default async function SettingsPage({
   params,
@@ -63,6 +64,8 @@ export default async function SettingsPage({
           <GoogleReviewForm slug={slug} initialUrl={store.googleReviewUrl ?? ""} />
         </CardContent>
       </Card>
+
+      {membership.isOwner && <DeleteBusiness slug={slug} name={store.name} />}
     </div>
   );
 }

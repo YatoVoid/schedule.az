@@ -5,7 +5,7 @@ import { getSession } from "@/lib/session";
 export async function getCurrentUser() {
   const session = await getSession();
   if (!session.userId) return null;
-  return prisma.user.findUnique({ where: { id: session.userId } });
+  return prisma.user.findUnique({ where: { id: session.userId, deletedAt: null } });
 }
 
 export async function requireUser(next?: string) {

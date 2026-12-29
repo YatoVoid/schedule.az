@@ -26,13 +26,13 @@ export default async function AdminBookingsPage({
       orderBy: { startAt: "asc" },
     }),
     prisma.booking.findMany({
-      where: { storeId: membership.storeId, status: { in: ["COMPLETED", "CANCELLED", "DECLINED"] } },
+      where: { storeId: membership.storeId, status: { in: ["COMPLETED", "CANCELLED", "DECLINED", "NO_SHOW"] } },
       include: { service: true, user: true, storeMember: { include: { user: true } } },
       orderBy: { startAt: "desc" },
       take: PAST_LIMIT,
     }),
     prisma.booking.count({
-      where: { storeId: membership.storeId, status: { in: ["COMPLETED", "CANCELLED", "DECLINED"] } },
+      where: { storeId: membership.storeId, status: { in: ["COMPLETED", "CANCELLED", "DECLINED", "NO_SHOW"] } },
     }),
   ]);
 
@@ -48,6 +48,7 @@ export default async function AdminBookingsPage({
       staffName: b.storeMember.user.name ?? b.storeMember.user.phone ?? t("Team member"),
       startAt: b.startAt.toISOString(),
       status: b.status,
+      started: b.startAt <= now,
       rescheduledAt: b.rescheduledAt ? b.rescheduledAt.toISOString() : null,
       priceAzn: b.priceAzn ? b.priceAzn.toString() : null,
       note: b.note,

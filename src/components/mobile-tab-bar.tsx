@@ -47,12 +47,12 @@ export function MobileTabBar() {
                 key={tab.key}
                 href={tab.href}
                 aria-current={isActive ? "page" : undefined}
-                className={`flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[11px] max-[359px]:text-[10px] ${
+                className={`flex h-16 min-w-0 flex-auto flex-col items-center justify-center gap-1 text-[11px] max-[359px]:text-[10px] ${
                   isActive ? "font-semibold text-primary" : "text-muted-foreground"
                 }`}
               >
                 <Icon aria-hidden className="size-5" />
-                <span className="max-w-full truncate px-1">{t(tab.label)}</span>
+                <span className="max-w-full truncate px-0.5">{t(tab.label)}</span>
               </Tag>
             );
           })}

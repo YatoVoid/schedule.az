@@ -24,7 +24,8 @@ export default async function AdminOverviewPage({ params }: PageProps<"/admin/[s
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   const nextMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
 
-  const [serviceCount, members, upcomingCount, pendingCount, today, completed, kept, rating] = await Promise.all([
+  const [hoursSet, serviceCount, members, upcomingCount, pendingCount, today, completed, kept, rating] = await Promise.all([
+    prisma.staffAvailability.count({ where: { storeMember: { storeId, active: true } } }),
     prisma.service.count({ where: { storeId, active: true } }),
     prisma.storeMember.findMany({ where: { storeId, active: true }, include: { user: true } }),
     prisma.booking.count({
@@ -75,10 +76,9 @@ export default async function AdminOverviewPage({ params }: PageProps<"/admin/[s
   }
   const repeat = [...customers.entries()].filter(([, c]) => c.count > 1).sort((a, b) => b[1].count - a[1].count);
 
-  const hasStaff = members.some((m) => m.role === "STAFF");
   const checklist = [
     { done: serviceCount > 0, label: t("Add at least one service"), href: `/admin/${slug}/services` },
-    { done: hasStaff, label: t("Invite a staff member"), href: `/admin/${slug}/staff` },
+    { done: hoursSet > 0, label: t("Set working hours, so customers can book"), href: `/admin/${slug}/staff/${membership.id}` },
     { done: !!membership.store.address, label: t("Add your address and description"), href: `/admin/${slug}/settings` },
   ];
 
@@ -130,6 +130,11 @@ export default async function AdminOverviewPage({ params }: PageProps<"/admin/[s
       {checklist.some((c) => !c.done) && (
         <section className="surface flex flex-col gap-3 p-5">
           <h2 className="font-serif text-xl font-semibold">{t("Get set up")}</h2>
+          {(serviceCount === 0 || hoursSet === 0) && (
+            <p className="text-sm text-muted-foreground">
+              {t("Your business appears in the directory once it has a service and working hours.")}
+            </p>
+          )}
           {checklist.map((c) => (
             <div key={c.href} className="flex items-center justify-between gap-3">
               <span className={`text-sm ${c.done ? "text-muted-foreground line-through" : ""}`}>
@@ -169,7 +174,7 @@ export default async function AdminOverviewPage({ params }: PageProps<"/admin/[s
         <ul className="surface divide-y">
           {team.map((m) => (
             <li key={m.id} className="flex items-center justify-between gap-3 p-3 text-sm sm:px-4">
-              <span className="min-w-0 truncate font-medium">{m.name}</span>
+              <span className="min-w-0 break-words font-medium">{m.name}</span>
               <span className="shrink-0 text-muted-foreground">
                 {t.n(m.count, "booking")} · {formatPrice(Math.round(m.revenue))}
               </span>
@@ -195,7 +200,7 @@ export default async function AdminOverviewPage({ params }: PageProps<"/admin/[s
               <ul className="surface divide-y">
                 {repeat.slice(0, TOP_CUSTOMERS_LIMIT).map(([id, c]) => (
                   <li key={id} className="flex items-center justify-between gap-3 p-3 text-sm sm:px-4">
-                    <span className="min-w-0 truncate font-medium">{c.name}</span>
+                    <span className="min-w-0 break-words font-medium">{c.name}</span>
                     <span className="shrink-0 text-muted-foreground">{t.n(c.count, "booking")}</span>
                   </li>
                 ))}

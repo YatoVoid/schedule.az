@@ -14,6 +14,7 @@ import { distanceKm } from "@/lib/geo";
 import { getNextOpenings, isBookableDate, todayIso, addDaysIso, MAX_DAYS_AHEAD } from "@/lib/booking-slots";
 import { CATEGORY_GROUPS } from "@/lib/category-groups";
 import { getT } from "@/lib/i18n/server";
+import { LISTED_STORE } from "@/lib/listed-stores";
 import { SiteHeader } from "@/components/site-header";
 import { StoreCard, type StoreCardData } from "@/components/store-card";
 import { MapDialog } from "@/components/map-dialog";
@@ -23,6 +24,7 @@ import { HomeLink } from "@/components/home-link";
 import { MoreMenu } from "@/components/more-menu";
 import { ScrollAfterFilter } from "@/components/scroll-after-filter";
 import { SearchForm } from "@/components/search-form";
+import { DateField } from "@/components/date-field";
 import { Button } from "@/components/ui/button";
 
 const FEATURED = 8;
@@ -47,10 +49,11 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const [t, currentUser, categoryRows, stores] = await Promise.all([
     getT(),
     getCurrentUser(),
-    prisma.store.findMany({ distinct: ["category"], select: { category: true }, orderBy: { category: "asc" } }),
+    prisma.store.findMany({ where: LISTED_STORE, distinct: ["category"], select: { category: true }, orderBy: { category: "asc" } }),
     prisma.store.findMany({
       where: {
         AND: [
+          LISTED_STORE,
           category ? { category } : {},
           group ? { OR: group.keywords.map((k) => ({ category: { contains: k, mode: "insensitive" as const } })) } : {},
           q
@@ -194,17 +197,15 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 <MapPinIcon aria-hidden className="size-5 shrink-0" />
                 {t("Baku")}
               </div>
-              <label className="flex h-14 min-w-0 items-center gap-2 bg-card px-3 sm:px-4">
+              <label className="flex h-14 min-w-0 items-center gap-2 bg-card px-3 focus-within:ring-2 focus-within:ring-ring focus-within:ring-inset sm:px-4">
                 <CalendarIcon aria-hidden className="size-5 shrink-0" />
                 <span className="sr-only">{t("When?")}</span>
-                <input
+                <DateField
                   key={date}
-                  type="date"
                   name="date"
                   defaultValue={date}
                   min={todayIso()}
                   max={addDaysIso(todayIso(), MAX_DAYS_AHEAD)}
-                  className="h-full w-full min-w-0 bg-transparent text-sm! outline-none"
                 />
               </label>
               {group && <input type="hidden" name="group" value={group.key} />}

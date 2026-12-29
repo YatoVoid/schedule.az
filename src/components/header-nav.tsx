@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -21,9 +22,17 @@ export function HeaderNav({ links, className }: { links: HeaderLink[]; className
   const params = useSearchParams();
   const tab = params.get("tab");
   const group = params.get("group");
+  const ref = useRef<HTMLElement>(null);
+
+  // On a narrow screen the current section may be off to the side.
+  useEffect(() => {
+    const nav = ref.current;
+    const active = nav?.querySelector<HTMLElement>("[aria-current]");
+    if (nav && active) nav.scrollLeft = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
+  }, [pathname]);
 
   return (
-    <nav aria-label="Main" className={cn("flex items-center gap-1", className)}>
+    <nav ref={ref} aria-label="Main" className={cn("relative flex items-center gap-1", className)}>
       {links.map((link) => {
         const active = isActive(link, pathname, tab, group);
         const Tag = link.href.startsWith("/?") ? HomeLink : Link;

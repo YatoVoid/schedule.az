@@ -31,7 +31,7 @@ export type AccountBooking = {
   staffName: string;
   startAt: string; // ISO
   endAt: string; // ISO
-  status: "PENDING_CONFIRMATION" | "CONFIRMED" | "DECLINED" | "CANCELLED" | "COMPLETED";
+  status: "PENDING_CONFIRMATION" | "CONFIRMED" | "DECLINED" | "CANCELLED" | "COMPLETED" | "NO_SHOW";
   note: string | null;
   unseen: boolean;
 };
@@ -125,7 +125,7 @@ export function BookingRow({ booking, canManage }: { booking: AccountBooking; ca
         </p>
       )}
 
-      {booking.status === "CONFIRMED" && (
+      {canManage && booking.status === "CONFIRMED" && (
         <div className="mt-3">
           <AddToCalendar
             align="start"

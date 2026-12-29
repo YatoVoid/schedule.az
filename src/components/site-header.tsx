@@ -22,9 +22,8 @@ export async function SiteHeader({
   userName?: string | null;
   memberships?: UserMembership[];
   links?: HeaderLink[];
-  // Dashboards have no bottom tab bar, so their section links stay
-  // reachable on phones as a scrolling second row. Consumer pages leave
-  // them to MobileTabBar.
+  // Dashboards have no bottom tab bar, so their section links are a second
+  // row at every width. Consumer pages leave phones to MobileTabBar.
   scrollLinksOnMobile?: boolean;
   currentSlug?: string;
 }) {
@@ -41,9 +40,11 @@ export async function SiteHeader({
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-3 sm:gap-3 sm:px-6">
         <Logo />
 
-        <Suspense fallback={null}>
-          <HeaderNav links={navLinks} className="ml-6 hidden xl:flex" />
-        </Suspense>
+        {!scrollLinksOnMobile && (
+          <Suspense fallback={null}>
+            <HeaderNav links={navLinks} className="ml-6 hidden xl:flex" />
+          </Suspense>
+        )}
 
         <div className="ml-auto flex items-center justify-end gap-1.5 sm:gap-3">
           <LanguageSwitcher className={memberships.length ? "max-sm:hidden" : undefined} />
@@ -94,7 +95,7 @@ export async function SiteHeader({
 
       {scrollLinksOnMobile && (
         <Suspense fallback={null}>
-          <HeaderNav links={navLinks} className="overflow-x-auto px-2 pb-1 lg:hidden" />
+          <HeaderNav links={navLinks} className="mx-auto max-w-7xl overflow-x-auto px-2 pb-1 sm:px-4" />
         </Suspense>
       )}
     </header>

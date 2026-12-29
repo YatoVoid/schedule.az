@@ -58,9 +58,15 @@ export async function reserveSend(params: {
     if (channelCount >= cap) return "channel" as const;
 
     const recipientCount = await tx.messageSend.count({
-      where: { recipient: params.recipient, createdAt: { gte: dayAgo } },
+      where: {
+        recipient: params.recipient,
+        createdAt: { gte: dayAgo },
+        kind: params.kind === "OTP" ? "OTP" : { not: "OTP" },
+      },
     });
-    if (recipientCount >= PER_RECIPIENT_PER_DAY) return "recipient" as const;
+    // Counted apart so a busy day of notices never blocks someone's sign-in.
+    const recipientCap = params.kind === "OTP" ? PER_RECIPIENT_PER_DAY : PER_RECIPIENT_PER_DAY * 3;
+    if (recipientCount >= recipientCap) return "recipient" as const;
 
     if (params.kind === "OTP" && params.ip) {
       const [lastHour, lastDay] = await Promise.all([

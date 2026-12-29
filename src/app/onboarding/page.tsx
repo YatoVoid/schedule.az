@@ -41,7 +41,7 @@ export default async function OnboardingPage() {
             <ul className="surface flex flex-col gap-2 p-4">
               {existingStores.map((m) => (
                 <li key={m.id} className="flex items-center justify-between rounded-lg border px-3 py-2.5 text-sm">
-                  <span className="truncate">{m.store.name}</span>
+                  <span className="min-w-0 break-words">{m.store.name}</span>
                   <span className="text-xs text-muted-foreground">{t("Owner")}</span>
                 </li>
               ))}

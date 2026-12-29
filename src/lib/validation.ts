@@ -25,7 +25,7 @@ export const usernameSchema = z
 
 export const storeOnboardingSchema = z.object({
   name: z.string().trim().min(2, "Store name is too short").max(80),
-  category: z.string().trim().min(2, "Pick a category"),
+  category: z.string().trim().min(2, "Pick a category").max(60),
   address: z.string().trim().max(200).optional().or(z.literal("")),
   // Display/contact only, not an OTP identity — deliberately looser than
   // phoneSchema. Also the second-tier fallback (after address) for telling
@@ -65,6 +65,15 @@ export const reviewSchema = z.object({
   message: z.string().trim().max(1000).optional().or(z.literal("")),
 });
 
+function isGoogleLink(value: string) {
+  try {
+    const { protocol, hostname } = new URL(value);
+    return protocol === "https:" && /(^|\.)(g\.page|goo\.gl|google\.com|google\.az|google\.ru)$/.test(hostname);
+  } catch {
+    return false;
+  }
+}
+
 // Optional: a bare domain-shaped link is enough validation here — the
 // specific Google Maps URL shape (g.page/r/..., maps.app.goo.gl/..., a full
 // maps.google.com place URL) varies too much to pattern-match narrowly.
@@ -74,12 +83,12 @@ export const googleReviewUrlSchema = z
   .max(500)
   .optional()
   .or(z.literal(""))
-  .refine((v) => !v || /^https:\/\/.+/.test(v), "Enter a valid https:// link");
+  .refine((v) => !v || isGoogleLink(v), "Paste a Google review link");
 
 export const availabilitySchema = z.object({
   dayOfWeek: z.coerce.number().int().min(0).max(6),
   startMinute: z.coerce.number().int().min(0).max(1440),
-  endMinute: z.coerce.number().int().min(0).max(1440),
+  endMinute: z.coerce.number().int().min(0).max(1439),
 });
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date");

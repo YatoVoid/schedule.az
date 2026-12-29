@@ -3,10 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireStoreMember } from "@/lib/auth";
-import { availabilitySchema, availabilityExceptionSchema, chargedPriceSchema } from "@/lib/validation";
-import { enqueueConfirmation } from "@/lib/reminders/enqueue";
-import { notifyBooking } from "@/lib/notify";
-import { bookingResponseSchema } from "@/lib/validation";
+import { availabilitySchema, availabilityExceptionSchema } from "@/lib/validation";
+import { respondToBooking, completeBooking, cancelByBusiness, markNoShow } from "@/lib/business-booking";
+import { timeOffClashWarning } from "@/lib/time-off";
 import type { ActionResult } from "@/app/login/actions";
 
 export async function setAvailabilityAction(
@@ -70,7 +69,7 @@ export async function addExceptionAction(
   });
 
   revalidatePath(`/staff/${slug}`);
-  return { ok: true };
+  return { ok: true, warning: await timeOffClashWarning(membership.id, parsed.data) };
 }
 
 export async function updateExceptionAction(
@@ -96,7 +95,7 @@ export async function updateExceptionAction(
   if (result.count === 0) return { ok: false, error: "Not found" };
 
   revalidatePath(`/staff/${slug}`);
-  return { ok: true };
+  return { ok: true, warning: await timeOffClashWarning(membership.id, parsed.data) };
 }
 
 export async function deleteExceptionAction(slug: string, exceptionId: string): Promise<ActionResult> {
@@ -118,27 +117,9 @@ export async function respondToBookingAction(
   note: string,
 ): Promise<ActionResult> {
   const { membership } = await requireStoreMember(slug);
-
-  // The TypeScript types don't reach a hand-written request.
-  const parsed = bookingResponseSchema.safeParse({ status, note });
-  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
-
-  const result = await prisma.booking.updateMany({
-    where: { id: bookingId, storeMemberId: membership.id, status: "PENDING_CONFIRMATION" },
-    data: { status: parsed.data.status, note: parsed.data.note || undefined, clientSeenStatusAt: null },
-  });
-  if (result.count === 0) return { ok: false, error: "Booking not found or already handled" };
-
-  if (status === "CONFIRMED") {
-    await enqueueConfirmation(bookingId).catch((err) =>
-      console.error("[reminders] failed to queue confirmation", err),
-    );
-  } else {
-    await notifyBooking(bookingId, "declined");
-  }
-
+  const result = await respondToBooking({ storeMemberId: membership.id }, bookingId, status, note);
   revalidatePath(`/staff/${slug}`);
-  return { ok: true };
+  return result;
 }
 
 export async function completeBookingAction(
@@ -147,16 +128,28 @@ export async function completeBookingAction(
   chargedPrice: string,
 ): Promise<ActionResult> {
   const { membership } = await requireStoreMember(slug);
-
-  const parsed = chargedPriceSchema.safeParse(chargedPrice);
-  if (!parsed.success) return { ok: false, error: "Enter a valid amount" };
-
-  const result = await prisma.booking.updateMany({
-    where: { id: bookingId, storeMemberId: membership.id, status: "CONFIRMED" },
-    data: { status: "COMPLETED", priceAzn: parsed.data },
-  });
-  if (result.count === 0) return { ok: false, error: "Booking not found or not confirmed yet" };
-
+  const result = await completeBooking({ storeMemberId: membership.id }, bookingId, chargedPrice);
   revalidatePath(`/staff/${slug}`);
-  return { ok: true };
+  return result;
+}
+
+export async function cancelBookingByStaffAction(
+  slug: string,
+  bookingId: string,
+  note: string,
+): Promise<ActionResult> {
+  const { membership } = await requireStoreMember(slug);
+  const result = await cancelByBusiness({ storeMemberId: membership.id }, bookingId, note);
+  revalidatePath(`/staff/${slug}`);
+  return result;
+}
+
+export async function noShowAction(
+  slug: string,
+  bookingId: string,
+): Promise<ActionResult> {
+  const { membership } = await requireStoreMember(slug);
+  const result = await markNoShow({ storeMemberId: membership.id }, bookingId);
+  revalidatePath(`/staff/${slug}`);
+  return result;
 }

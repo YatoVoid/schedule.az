@@ -84,7 +84,7 @@ export function AccountTabs({
         if (value === "past") markTabSeen(past);
       }}
     >
-      <TabsList variant="line" className="mb-6 h-auto! w-full justify-start gap-4 overflow-x-auto rounded-none border-b p-0 sm:gap-6">
+      <TabsList variant="line" className="mb-6 h-auto! w-full justify-start gap-4 overflow-x-auto rounded-none border-b p-0 max-[359px]:justify-between max-[359px]:gap-2 sm:gap-6">
         <TabsTrigger value="upcoming" className={TAB_CLASS}>
           {t("Upcoming")}
           {upcomingUnseenCount > 0 && <Badge className="h-4 min-w-4 px-1 text-[10px]">{upcomingUnseenCount}</Badge>}
@@ -145,7 +145,7 @@ export function AccountTabs({
 }
 
 const TAB_CLASS =
-  "h-auto flex-none rounded-none px-0 pb-3 text-[15px] font-normal text-muted-foreground data-active:font-medium data-active:text-foreground after:bottom-[-1px]! after:h-[3px]! after:rounded-full after:bg-primary!";
+  "h-auto flex-none rounded-none px-0 pb-3 text-[15px] max-[359px]:text-sm font-normal text-muted-foreground data-active:font-medium data-active:text-foreground after:bottom-[-1px]! after:h-[3px]! after:rounded-full after:bg-primary!";
 
 function EmptyState({ icon: Icon, title, body, cta }: { icon: LucideIcon; title: string; body: string; cta?: boolean }) {
   const t = useT();

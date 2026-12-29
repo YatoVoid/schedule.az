@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ChevronDownIcon, PlusIcon, StoreIcon } from "lucide-react";
 import type { UserMembership } from "@/lib/auth";
 import { getT } from "@/lib/i18n/server";
+import { CloseDetails } from "@/components/close-details";
 
 const ROLE_LABEL: Record<UserMembership["role"], string> = {
   ADMIN: "Owner",
@@ -35,6 +36,7 @@ export async function BusinessSwitcher({
         <span className="hidden xl:inline">{label}</span>
         <ChevronDownIcon aria-hidden className="size-3.5 transition-transform group-open:rotate-180" />
       </summary>
+      <CloseDetails />
       <div className="absolute right-0 top-full z-30 mt-2 min-w-60 overflow-hidden rounded-xl border bg-popover p-1 text-popover-foreground shadow-lg">
         {memberships.map((m) => (
           <Link
@@ -43,7 +45,7 @@ export async function BusinessSwitcher({
             aria-current={m.storeSlug === currentSlug ? "page" : undefined}
             className="flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm hover:bg-muted aria-[current=page]:bg-sage-soft aria-[current=page]:font-medium"
           >
-            <span className="truncate">{m.storeName}</span>
+            <span className="min-w-0 break-words">{m.storeName}</span>
             <span className="shrink-0 text-xs text-muted-foreground">{t(ROLE_LABEL[m.role])}</span>
           </Link>
         ))}

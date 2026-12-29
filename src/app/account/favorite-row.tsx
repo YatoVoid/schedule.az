@@ -39,7 +39,7 @@ export function FavoriteRow({
           <AvatarFallback className="bg-sage-soft font-semibold text-primary">{name.slice(0, 2).toUpperCase()}</AvatarFallback>
         </Avatar>
         <div className="min-w-0">
-          <p className="truncate text-base font-semibold">{name}</p>
+          <p className="break-words text-base font-semibold">{name}</p>
           <p className="text-sm text-muted-foreground">{t(category)}</p>
         </div>
       </Link>

@@ -71,13 +71,13 @@ export async function StoreCard({ store, isLoggedIn }: { store: StoreCardData; i
       <div className="flex flex-1 flex-col gap-3 p-3.5">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <h3 className="truncate text-base font-semibold">
+            <h3 className="line-clamp-2 break-words text-base font-semibold">
               {/* The whole card is the link; the heart sits above it. */}
               <Link href={`/${store.slug}`} className="after:absolute after:inset-0">
                 {store.name}
               </Link>
             </h3>
-            <p className="truncate text-sm text-muted-foreground">
+            <p className="line-clamp-2 break-words text-sm text-muted-foreground">
               {t(store.category)} • {store.where}
               {distance && ` • ${distance}`}
             </p>

@@ -5,6 +5,7 @@ import { AvailabilityEditor } from "@/components/availability-editor";
 import { ExceptionManager, type ExceptionRow } from "@/components/exception-manager";
 import { StaffScheduleCalendar } from "@/components/staff-schedule-calendar";
 import { getT } from "@/lib/i18n/server";
+import { bakuNowLabeled } from "@/lib/baku-time";
 import { BookingQueue, type BookingRow } from "./booking-queue";
 import { setAvailabilityAction, addExceptionAction, updateExceptionAction, deleteExceptionAction } from "./actions";
 
@@ -38,6 +39,7 @@ export default async function StaffCalendarPage({
     customerContact: b.user.phone ?? b.user.email ?? null,
     startAt: b.startAt.toISOString(),
     status: b.status,
+    started: b.startAt <= bakuNowLabeled(),
     rescheduledAt: b.rescheduledAt ? b.rescheduledAt.toISOString() : null,
   }));
 

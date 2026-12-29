@@ -49,7 +49,7 @@ export function CategoryPicker({
   return (
     <div className="flex flex-col gap-2">
       <Select value={selectValue} onValueChange={(v) => handleSelect(v ?? "")}>
-        <SelectTrigger id={id} className="h-12 text-base">
+        <SelectTrigger id={id} className="w-full px-3 text-base data-[size=default]:h-12">
           <SelectValue placeholder={t("Choose a category")}>{(v: string) => (v ? t(v) : t("Choose a category"))}</SelectValue>
         </SelectTrigger>
         <SelectContent>

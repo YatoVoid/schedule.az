@@ -10,6 +10,7 @@ import {
   withStoreCalendarLock,
 } from "@/lib/booking-slots";
 import { notifyBooking } from "@/lib/notify";
+import { bakuNowLabeled } from "@/lib/baku-time";
 import type { ActionResult } from "@/app/login/actions";
 
 // Each reschedule sends the booking back to the staff queue and, once
@@ -67,11 +68,14 @@ export async function rescheduleBookingAction(
 
   const booking = await prisma.booking.findFirst({
     where: { id: bookingId, userId: user.id },
-    include: { service: true },
+    include: { service: true, storeMember: { select: { active: true } } },
   });
   if (!booking) return { ok: false, error: "Booking not found" };
-  if (!["PENDING_CONFIRMATION", "CONFIRMED"].includes(booking.status)) {
+  if (!["PENDING_CONFIRMATION", "CONFIRMED"].includes(booking.status) || booking.startAt <= bakuNowLabeled()) {
     return { ok: false, error: "This booking can't be changed anymore" };
+  }
+  if (!booking.storeMember.active) {
+    return { ok: false, error: "That professional is no longer available. Cancel and book again." };
   }
   if (booking.rescheduleCount >= MAX_RESCHEDULES_PER_BOOKING) {
     return { ok: false, error: "This booking has been changed too many times. Cancel it and book again." };
@@ -99,6 +103,17 @@ export async function rescheduleBookingAction(
       tx,
     );
     if (!slots.includes(startMinute)) return false;
+    const clash = await tx.booking.findFirst({
+      where: {
+        id: { not: booking.id },
+        userId: user.id,
+        status: { in: ["PENDING_CONFIRMATION", "CONFIRMED"] },
+        startAt: { lt: endAt },
+        endAt: { gt: startAt },
+      },
+      select: { id: true },
+    });
+    if (clash) return false;
     // Only a still-open booking moves, even if staff changed it meanwhile.
     const updated = await tx.booking.updateMany({
       where: { id: booking.id, status: { in: ["PENDING_CONFIRMATION", "CONFIRMED"] } },
@@ -124,7 +139,12 @@ export async function cancelBookingAction(bookingId: string): Promise<ActionResu
   const user = await requireUser();
 
   const result = await prisma.booking.updateMany({
-    where: { id: bookingId, userId: user.id, status: { in: ["PENDING_CONFIRMATION", "CONFIRMED"] } },
+    where: {
+      id: bookingId,
+      userId: user.id,
+      status: { in: ["PENDING_CONFIRMATION", "CONFIRMED"] },
+      startAt: { gt: bakuNowLabeled() },
+    },
     data: { status: "CANCELLED" },
   });
   if (result.count === 0) return { ok: false, error: "Booking not found" };

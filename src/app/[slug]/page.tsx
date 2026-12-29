@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { StarIcon } from "lucide-react";
+import { StarIcon, MapPinIcon, PhoneIcon } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser, getUserMemberships } from "@/lib/auth";
 import { SiteHeader } from "@/components/site-header";
@@ -184,13 +184,23 @@ export default async function StorePage({
                 </span>
               )}
               <span>{t(store.category)}</span>
-              {store.address && <span>• {store.address}</span>}
-              {store.phone && (
-                <a href={`tel:${store.phone}`} className="text-primary underline-offset-4 hover:underline">
-                  • {store.phone}
-                </a>
-              )}
             </p>
+            {(store.address || store.phone) && (
+              <div className="flex flex-col items-start gap-x-4 text-sm text-muted-foreground sm:flex-row sm:items-center">
+                {store.address && (
+                  <span className="flex items-center gap-1.5 py-1">
+                    <MapPinIcon aria-hidden className="size-3.5 shrink-0" />
+                    {store.address}
+                  </span>
+                )}
+                {store.phone && (
+                  <a href={`tel:${store.phone}`} className="flex items-center gap-1.5 py-1 text-primary underline-offset-4 hover:underline">
+                    <PhoneIcon aria-hidden className="size-3.5 shrink-0" />
+                    {store.phone}
+                  </a>
+                )}
+              </div>
+            )}
           </div>
           <FavoriteHeartButton storeId={store.id} initialFavorited={!!favorite} isLoggedIn={!!currentUser} />
         </header>

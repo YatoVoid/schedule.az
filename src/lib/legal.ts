@@ -18,20 +18,22 @@ export const PRIVACY = {
     [
       "How we use it",
       [
-        "Your phone number or email is used to send a one-time login code and, where a business has SMS/email reminders enabled, booking confirmations and reminders. We do not sell your data or share it with advertisers. We do not run third-party analytics or advertising trackers on this site.",
+        "Your phone number or email is used to send a one-time login code and, where a business has SMS/email reminders enabled, booking confirmations and reminders. If you completed a visit, we may later send one reminder to come back; every such message has a link to stop them. We do not sell your data or share it with advertisers. We do not run third-party analytics or advertising trackers on this site.",
         "A business you book with can see your name, phone or email, and booking history with that business. A business cannot see your bookings or reviews at other businesses."
       ]
     ],
     [
       "Where it's stored",
       [
-        "Account, booking, and review data is stored in a database we operate. Uploaded images (avatars, logos, business photos) are stored on our server's disk. Login codes are sent through Resend (email) or a self-hosted SMS gateway (phone) and are not retained by us beyond what's needed to verify the code you entered."
+        "Account, booking, and review data is stored in a database we operate. Uploaded images (avatars, logos, business photos) are stored on our server's disk. Login codes are sent through Resend (email) or a self-hosted SMS gateway (phone) and are deleted within a day or so of expiring.",
+        "To stop abuse we record the recipient and IP address of each message we send for 30 days, and security events such as failed sign-ins for 180 days.",
+        "Store pages show a Google map and the directory map uses OpenStreetMap, so your browser contacts those services when a map is displayed."
       ]
     ],
     [
       "Your choices",
       [
-        "You can edit your name, username, and avatar from your account page at any time. You can remove a favorite or cancel an upcoming booking yourself. To delete your account entirely or request a copy of your data, email us at privacy@schedule.az and we'll act on it within a reasonable time."
+        "You can edit your name, username, and avatar from your account page at any time. You can remove a favorite or cancel an upcoming booking yourself. You can delete your account from the Profile tab of your account page. For a copy of your data, or if you need help, email us at privacy@schedule.az and we'll act on it within a reasonable time."
       ]
     ],
     [
@@ -55,20 +57,22 @@ export const PRIVACY = {
     [
       "Onlardan necə istifadə edirik",
       [
-        "Telefon nömrəniz və ya e-poçtunuz birdəfəlik giriş kodu, rezervasiya təsdiqləri və xatırlatmalar göndərmək üçün istifadə olunur. Məlumatlarınızı satmırıq və reklamçılarla bölüşmürük. Bu saytda üçüncü tərəfin analitika və ya reklam izləyicilərini işlətmirik.",
+        "Telefon nömrəniz və ya e-poçtunuz birdəfəlik giriş kodu, rezervasiya təsdiqləri və xatırlatmalar göndərmək üçün istifadə olunur. Tamamlanmış ziyarətdən sonra sizə yenidən gəlmək barədə bir xatırlatma göndərə bilərik; hər belə mesajda onları dayandırmaq üçün keçid var. Məlumatlarınızı satmırıq və reklamçılarla bölüşmürük. Bu saytda üçüncü tərəfin analitika və ya reklam izləyicilərini işlətmirik.",
         "Rezervasiya etdiyiniz biznes adınızı, telefon və ya e-poçtunuzu və həmin biznesdəki rezervasiya tarixçənizi görə bilər. Biznes digər bizneslərdəki rezervasiya və rəylərinizi görə bilməz."
       ]
     ],
     [
       "Məlumatlar harada saxlanılır",
       [
-        "Hesab, rezervasiya və rəy məlumatları bizim idarə etdiyimiz verilənlər bazasında saxlanılır. Yüklənmiş şəkillər (profil şəkilləri, loqolar, biznes fotoları) serverimizin diskində saxlanılır. Giriş kodları Resend (e-poçt) və ya öz SMS şlüzümüz (telefon) vasitəsilə göndərilir və daxil etdiyiniz kodu yoxlamaq üçün lazım olandan artıq saxlanılmır."
+        "Hesab, rezervasiya və rəy məlumatları bizim idarə etdiyimiz verilənlər bazasında saxlanılır. Yüklənmiş şəkillər (profil şəkilləri, loqolar, biznes fotoları) serverimizin diskində saxlanılır. Giriş kodları Resend (e-poçt) və ya öz SMS şlüzümüz (telefon) vasitəsilə göndərilir və daxil etdiyiniz kodu yoxlamaq üçün lazım olandan artıq saxlanılmır: müddəti bitdikdən təxminən bir gün ərzində silinir.",
+        "Sui-istifadənin qarşısını almaq üçün göndərilən hər mesajın ünvanını və IP ünvanını 30 gün, uğursuz giriş cəhdləri kimi təhlükəsizlik hadisələrini isə 180 gün saxlayırıq.",
+        "Biznes səhifələrində Google xəritəsi, kataloq xəritəsində isə OpenStreetMap istifadə olunur, ona görə xəritə göstəriləndə brauzeriniz həmin xidmətlərə qoşulur."
       ]
     ],
     [
       "Sizin seçimləriniz",
       [
-        "Adınızı, istifadəçi adınızı və profil şəklinizi istənilən vaxt hesab səhifənizdən dəyişə bilərsiniz. Seçilmişlərdən biznesi silə və ya gözləyən rezervasiyanı özünüz ləğv edə bilərsiniz. Hesabınızı tamamilə silmək və ya məlumatlarınızın surətini istəmək üçün privacy@schedule.az ünvanına yazın, ağlabatan müddətdə icra edəcəyik."
+        "Adınızı, istifadəçi adınızı və profil şəklinizi istənilən vaxt hesab səhifənizdən dəyişə bilərsiniz. Seçilmişlərdən biznesi silə və ya gözləyən rezervasiyanı özünüz ləğv edə bilərsiniz. Hesabınızı hesab səhifəsinin Profil bölməsindən silə bilərsiniz. Məlumatlarınızın surəti və ya kömək üçün privacy@schedule.az ünvanına yazın, ağlabatan müddətdə icra edəcəyik."
       ]
     ],
     [
@@ -92,20 +96,22 @@ export const PRIVACY = {
     [
       "Как мы это используем",
       [
-        "Номер телефона или почта нужны, чтобы отправлять одноразовый код входа, подтверждения записи и напоминания. Мы не продаём ваши данные и не передаём их рекламодателям. На сайте нет сторонней аналитики и рекламных трекеров.",
+        "Номер телефона или почта нужны, чтобы отправлять одноразовый код входа, подтверждения записи и напоминания. После завершённого визита мы можем один раз напомнить о повторной записи; в каждом таком письме есть ссылка для отказа. Мы не продаём ваши данные и не передаём их рекламодателям. На сайте нет сторонней аналитики и рекламных трекеров.",
         "Компания, в которую вы записываетесь, видит ваше имя, телефон или почту и историю записей именно в этой компании. Ваши записи и отзывы в других компаниях ей не видны."
       ]
     ],
     [
       "Где хранятся данные",
       [
-        "Данные аккаунтов, записей и отзывов хранятся в базе данных, которой управляем мы. Загруженные изображения (аватары, логотипы, фото бизнеса) хранятся на диске нашего сервера. Коды входа отправляются через Resend (почта) или собственный SMS-шлюз (телефон) и не хранятся дольше, чем нужно для проверки введённого кода."
+        "Данные аккаунтов, записей и отзывов хранятся в базе данных, которой управляем мы. Загруженные изображения (аватары, логотипы, фото бизнеса) хранятся на диске нашего сервера. Коды входа отправляются через Resend (почта) или собственный SMS-шлюз (телефон) и не хранятся дольше, чем нужно для проверки введённого кода: они удаляются примерно через день после истечения срока.",
+        "Чтобы пресекать злоупотребления, мы 30 дней храним получателя и IP-адрес каждого отправленного сообщения, а события безопасности, например неудачные входы, 180 дней.",
+        "На страницах компаний показывается карта Google, а на карте каталога — OpenStreetMap, поэтому при показе карты ваш браузер обращается к этим сервисам."
       ]
     ],
     [
       "Ваши возможности",
       [
-        "Имя, имя пользователя и аватар можно в любой момент изменить на странице аккаунта. Вы можете сами убрать компанию из избранного или отменить предстоящую запись. Чтобы полностью удалить аккаунт или получить копию своих данных, напишите на privacy@schedule.az, и мы выполним запрос в разумный срок."
+        "Имя, имя пользователя и аватар можно в любой момент изменить на странице аккаунта. Вы можете сами убрать компанию из избранного или отменить предстоящую запись. Аккаунт можно удалить на вкладке «Профиль» своей страницы. Чтобы получить копию данных или помощь, напишите на privacy@schedule.az, и мы выполним запрос в разумный срок."
       ]
     ],
     [
@@ -137,7 +143,7 @@ export const TERMS = {
     [
       "Bookings and reviews",
       [
-        "A booking you make is a request to the business; the business can accept, decline, or reschedule it. Showing up, cancelling, and paying for the service you booked are between you and the business.",
+        "A booking you make is a request to the business; the business can accept or decline it, and can cancel a confirmed booking if it can't take you. Showing up, cancelling, and paying for the service you booked are between you and the business.",
         "To keep the service usable for businesses, an account can have a limited number of bookings waiting for confirmation at once, and verification codes are limited per number, email address and network.",
         "You can only leave a rating for a business after a booking there is marked completed. Reviews must reflect an actual experience with that business. We may remove a review that's fake, abusive, or violates someone's rights."
       ]
@@ -193,7 +199,7 @@ export const TERMS = {
     [
       "Rezervasiyalar və rəylər",
       [
-        "Etdiyiniz rezervasiya biznesə göndərilən sorğudur; biznes onu qəbul edə, rədd edə və ya vaxtını dəyişə bilər. Gəlmək, ləğv etmək və xidmətin ödənişi sizinlə biznes arasındadır.",
+        "Etdiyiniz rezervasiya biznesə göndərilən sorğudur; biznes onu qəbul və ya rədd edə bilər, sizi qəbul edə bilməsə, təsdiqlənmiş rezervasiyanı ləğv edə bilər. Gəlmək, ləğv etmək və xidmətin ödənişi sizinlə biznes arasındadır.",
         "Xidmətin bizneslər üçün yararlı qalması məqsədilə bir hesabın eyni anda təsdiq gözləyən rezervasiyalarının sayı, habelə hər nömrə, e-poçt və şəbəkə üzrə təsdiq kodlarının sayı məhduddur.",
         "Biznesə yalnız oradakı rezervasiya tamamlanmış kimi qeyd edildikdən sonra qiymət verə bilərsiniz. Rəylər həmin bizneslə real təcrübəni əks etdirməlidir. Saxta, təhqiramiz və ya kiminsə hüquqlarını pozan rəyi silə bilərik."
       ]
@@ -249,7 +255,7 @@ export const TERMS = {
     [
       "Записи и отзывы",
       [
-        "Ваша запись — это запрос компании; она может принять его, отклонить или перенести. Явка, отмена и оплата услуги остаются между вами и компанией.",
+        "Ваша запись — это запрос компании; она может принять или отклонить его, а также отменить подтверждённую запись, если не сможет вас принять. Явка, отмена и оплата услуги остаются между вами и компанией.",
         "Чтобы сервисом было удобно пользоваться компаниям, ограничено число записей аккаунта, одновременно ожидающих подтверждения, а также число кодов подтверждения на номер, почту и сеть.",
         "Оценить компанию можно только после того, как запись в ней отмечена завершённой. Отзывы должны отражать реальный опыт. Мы можем удалить поддельный, оскорбительный или нарушающий чьи-то права отзыв."
       ]

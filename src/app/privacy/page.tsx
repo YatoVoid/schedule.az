@@ -9,5 +9,5 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function PrivacyPage() {
-  return <LegalPage docs={PRIVACY} updated="2026-08-25" />;
+  return <LegalPage docs={PRIVACY} updated="2026-12-30" />;
 }
